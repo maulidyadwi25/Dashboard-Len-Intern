@@ -1,6 +1,7 @@
 <script setup>
 import { onMounted, ref, watch } from "vue";
-import { CheckSquare, History, Shield } from "lucide-vue-next";
+import { ArrowLeft, CheckSquare, History, Shield } from "lucide-vue-next";
+import { useRouter } from "vue-router";
 import ExecutiveHeader from "@/components/common/ExecutiveHeader.vue";
 import Footer from "@/components/common/Footer.vue";
 import WbsApprovalHistory from "@/components/progressrevenue/WbsApprovalHistory.vue";
@@ -10,7 +11,17 @@ import { useProject } from "@/composables/useProject";
 import { wbsService } from "@/services/wbsService.js";
 
 const { activeProjectId } = useProject();
+const router = useRouter();
 const activeTab = ref("pending");
+
+function goBack() {
+  if (window.history.state?.back) {
+    router.back();
+    return;
+  }
+
+  void router.push({ name: "ProgressRevenue" });
+}
 
 const counts = ref({
   pending: 0,
@@ -66,6 +77,23 @@ onMounted(() => {
       class="mx-auto w-full max-w-[1600px] flex-1 space-y-5 px-4 py-6 sm:px-6"
     >
       <section class="space-y-1">
+        <div class="mb-4 flex h-9 items-center gap-2 rounded-lg text-sm">
+          <button
+            type="button"
+            class="inline-flex items-center gap-1.5 rounded-md px-2 py-1 font-medium text-on-surface-variant transition hover:bg-surface-lowest hover:text-on-surface"
+            aria-label="Kembali ke halaman sebelumnya"
+            @click="goBack"
+          >
+            <ArrowLeft class="h-3.5 w-3.5" />
+            <span>Kembali</span>
+          </button>
+
+          <span class="text-outline-variant">/</span>
+
+          <span class="truncate font-medium text-on-surface">
+            Detail Pengajuan
+          </span>
+        </div>
         <div class="flex flex-wrap items-center gap-2">
           <h1
             class="text-xl font-bold tracking-tight text-on-surface sm:text-2xl"

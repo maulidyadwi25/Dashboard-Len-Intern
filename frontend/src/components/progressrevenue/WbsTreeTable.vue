@@ -362,7 +362,13 @@ async function confirmProgressReduction(): Promise<void> {
         value,
         comment,
       );
-      if (!submitted) return;
+      if (!submitted) {
+        commentError.value =
+          props.progressErrors[item.wbs_no] ||
+          "Pengajuan gagal dikirim. Periksa status pengajuan sebelumnya.";
+        emit("clearProgressError", item.wbs_no);
+        return;
+      }
 
       showProgressReductionDialog.value = false;
       progressComment.value = "";

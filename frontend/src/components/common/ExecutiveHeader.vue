@@ -85,13 +85,6 @@ async function signOut() {
         >
           Progress &amp; Revenue
         </router-link>
-        <router-link
-          v-if="user?.role === 'VP'"
-          to="/progress-approval"
-          :class="linkClass('/progress-approval')"
-        >
-          Persetujuan Progres
-        </router-link>
       </nav>
 
       <!-- User Profile -->

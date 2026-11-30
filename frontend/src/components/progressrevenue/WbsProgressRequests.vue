@@ -275,7 +275,9 @@ onMounted(() => {
           >
             <th scope="col" class="px-4 py-3">WBS &amp; aktivitas pekerjaan</th>
             <th scope="col" class="px-4 py-3">Pengaju</th>
-            <th scope="col" class="px-4 py-3 min-w-[240px]">Komparasi Progres Fisik</th>
+            <th scope="col" class="px-4 py-3 min-w-[240px]">
+              Komparasi Progres Fisik
+            </th>
             <th scope="col" class="px-4 py-3">Justifikasi</th>
             <th scope="col" class="px-4 py-3 text-right">Tindakan</th>
           </tr>
@@ -320,14 +322,22 @@ onMounted(() => {
             <td class="px-4 py-3 min-w-[240px]">
               <!-- Top row: Strikethrough previous, arrow, requested, delta badge -->
               <div class="flex items-center justify-between gap-2 mb-1.5">
-                <div class="flex items-center gap-1.5 font-mono text-sm tabular-nums">
+                <div
+                  class="flex items-center gap-1.5 font-mono text-sm tabular-nums"
+                >
                   <span class="line-through text-slate-400 font-medium">
                     {{ formatDecimalPercent(request.previous_percent) }}
                   </span>
-                  <span class="text-blue-600 font-bold text-xs" aria-hidden="true">→</span>
+                  <span
+                    class="text-blue-600 font-bold text-xs"
+                    aria-hidden="true"
+                    >→</span
+                  >
                   <span
                     class="font-extrabold"
-                    :class="getDiff(request) < 0 ? 'text-red-600' : 'text-emerald-700'"
+                    :class="
+                      getDiff(request) < 0 ? 'text-red-600' : 'text-emerald-700'
+                    "
                   >
                     {{ formatDecimalPercent(request.requested_percent) }}
                   </span>
@@ -347,10 +357,14 @@ onMounted(() => {
               </div>
 
               <!-- Progress bar -->
-              <div class="w-full h-1.5 bg-blue-100/70 rounded-full overflow-hidden">
+              <div
+                class="w-full h-1.5 bg-blue-100/70 rounded-full overflow-hidden"
+              >
                 <div
                   class="h-full rounded-full transition-all duration-300"
-                  :class="getDiff(request) < 0 ? 'bg-rose-600' : 'bg-emerald-600'"
+                  :class="
+                    getDiff(request) < 0 ? 'bg-rose-600' : 'bg-emerald-600'
+                  "
                   :style="{
                     width: `${Math.min(Math.max(Number(request.requested_percent ?? 0), 0), 100)}%`,
                   }"
@@ -358,9 +372,19 @@ onMounted(() => {
               </div>
 
               <!-- Bottom row: Baseline and Sebelum -->
-              <div class="flex items-center justify-between text-[11px] text-slate-500 font-medium mt-1.5">
+              <div
+                class="flex items-center justify-between text-[11px] text-slate-500 font-medium mt-1.5"
+              >
                 <span>
-                  Baseline: {{ formatSimplePercent(request.baseline_percent ?? (request.requested_percent > request.previous_percent ? request.requested_percent : request.previous_percent)) }}
+                  Baseline:
+                  {{
+                    formatSimplePercent(
+                      request.baseline_percent ??
+                        (request.requested_percent > request.previous_percent
+                          ? request.requested_percent
+                          : request.previous_percent),
+                    )
+                  }}
                 </span>
                 <span>
                   Sebelum: {{ formatSimplePercent(request.previous_percent) }}
@@ -458,9 +482,17 @@ onMounted(() => {
               <h2
                 id="modal-title"
                 class="text-sm font-bold text-slate-900"
-                :class="modal.decision === 'approved' ? 'text-emerald-700' : 'text-red-700'"
+                :class="
+                  modal.decision === 'approved'
+                    ? 'text-emerald-700'
+                    : 'text-red-700'
+                "
               >
-                {{ modal.decision === "approved" ? "✅ Konfirmasi Persetujuan" : "❌ Konfirmasi Penolakan" }}
+                {{
+                  modal.decision === "approved"
+                    ? "✅ Konfirmasi Persetujuan"
+                    : "❌ Konfirmasi Penolakan"
+                }}
               </h2>
               <p class="mt-0.5 text-xs text-slate-500">
                 WBS {{ modal.request.wbs_no }} —
@@ -480,22 +512,32 @@ onMounted(() => {
           <!-- Body -->
           <div class="px-5 py-4 space-y-4">
             <!-- Info ringkas request -->
-            <div class="rounded-xl border border-slate-100 bg-slate-50 px-4 py-3 text-xs space-y-1.5">
+            <div
+              class="rounded-xl border border-slate-100 bg-slate-50 px-4 py-3 text-xs space-y-1.5"
+            >
               <div class="flex justify-between">
                 <span class="text-slate-500">Pengaju</span>
-                <span class="font-semibold text-slate-800">{{ modal.request.requester_name }}</span>
+                <span class="font-semibold text-slate-800">{{
+                  modal.request.requester_name
+                }}</span>
               </div>
               <div class="flex justify-between">
                 <span class="text-slate-500">Perubahan progres</span>
                 <span class="font-semibold tabular-nums text-slate-800">
-                  <span class="line-through text-slate-400">{{ formatPercent(modal.request.previous_percent) }}</span>
+                  <span class="line-through text-slate-400">{{
+                    formatPercent(modal.request.previous_percent)
+                  }}</span>
                   <span class="mx-1 text-slate-400">→</span>
-                  <span class="text-red-600">{{ formatPercent(modal.request.requested_percent) }}</span>
+                  <span class="text-red-600">{{
+                    formatPercent(modal.request.requested_percent)
+                  }}</span>
                 </span>
               </div>
               <div v-if="modal.request.comment" class="flex flex-col gap-0.5">
                 <span class="text-slate-500">Justifikasi PA</span>
-                <span class="text-slate-700 italic">"{{ modal.request.comment }}"</span>
+                <span class="text-slate-700 italic"
+                  >"{{ modal.request.comment }}"</span
+                >
               </div>
             </div>
 
@@ -506,20 +548,28 @@ onMounted(() => {
                 class="block text-xs font-semibold text-slate-700 mb-1.5"
               >
                 Catatan
-                <span v-if="modal.decision === 'rejected'" class="text-red-500">*</span>
-                <span v-else class="text-slate-400 font-normal">(opsional)</span>
+                <span v-if="modal.decision === 'rejected'" class="text-red-500"
+                  >*</span
+                >
+                <span v-else class="text-slate-400 font-normal"
+                  >(opsional)</span
+                >
               </label>
               <textarea
                 id="reviewer-note"
                 v-model="modalNote"
                 rows="3"
                 class="w-full resize-none rounded-lg border px-3 py-2 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 transition"
-                :class="modalNoteError
-                  ? 'border-red-300 focus:ring-red-300'
-                  : 'border-slate-200 focus:ring-primary/30'"
-                :placeholder="modal.decision === 'approved'
-                  ? 'Tambahkan catatan persetujuan (opsional)…'
-                  : 'Tuliskan alasan penolakan…'"
+                :class="
+                  modalNoteError
+                    ? 'border-red-300 focus:ring-red-300'
+                    : 'border-slate-200 focus:ring-primary/30'
+                "
+                :placeholder="
+                  modal.decision === 'approved'
+                    ? 'Tambahkan catatan persetujuan (opsional)…'
+                    : 'Tuliskan alasan penolakan…'
+                "
               />
               <p v-if="modalNoteError" class="mt-1 text-xs text-red-600">
                 {{ modalNoteError }}
@@ -541,9 +591,11 @@ onMounted(() => {
             <button
               type="button"
               class="h-9 rounded-lg px-4 text-xs font-semibold text-white transition disabled:opacity-50"
-              :class="modal.decision === 'approved'
-                ? 'bg-emerald-600 hover:bg-emerald-700'
-                : 'bg-red-600 hover:bg-red-700'"
+              :class="
+                modal.decision === 'approved'
+                  ? 'bg-emerald-600 hover:bg-emerald-700'
+                  : 'bg-red-600 hover:bg-red-700'
+              "
               @click="confirmReview"
             >
               {{ modal.decision === "approved" ? "Ya, Setujui" : "Ya, Tolak" }}
@@ -570,9 +622,12 @@ onMounted(() => {
         aria-live="polite"
         class="fixed bottom-6 right-6 z-[60] flex items-start gap-3 rounded-xl px-4 py-3 shadow-lg min-w-[280px] max-w-sm"
         :class="{
-          'bg-emerald-50 border border-emerald-200 text-emerald-800': toast.type === 'success',
-          'bg-red-50 border border-red-200 text-red-800': toast.type === 'error',
-          'bg-slate-50 border border-slate-200 text-slate-800': toast.type === 'info',
+          'bg-emerald-50 border border-emerald-200 text-emerald-800':
+            toast.type === 'success',
+          'bg-red-50 border border-red-200 text-red-800':
+            toast.type === 'error',
+          'bg-slate-50 border border-slate-200 text-slate-800':
+            toast.type === 'info',
         }"
       >
         <CheckCircle

@@ -74,6 +74,13 @@ export const wbsService = {
     );
   },
 
+  dismissProgressNotification(id, requestId) {
+    if (!id) return Promise.reject(new Error("Project ID is required."));
+    return withWbsErrorHandling(() =>
+      api.delete(`/projects/${id}/wbs/progress-change-requests/${requestId}/notification`),
+    );
+  },
+
   requestProgressDecrease(id, wbsNo, percent, comment) {
     if (!id) return Promise.reject(new Error("Project ID is required."));
     return withWbsErrorHandling(() =>

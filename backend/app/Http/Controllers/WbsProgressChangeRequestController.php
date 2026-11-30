@@ -128,6 +128,13 @@ class WbsProgressChangeRequestController extends Controller
             })
             ->where('wbs_progress_change_requests.master_project_id', $project->id);
 
+        $query->whereNotExists(function ($dismissals) use ($request) {
+            $dismissals->selectRaw('1')
+                ->from('wbs_notification_dismissals')
+                ->whereColumn('wbs_notification_dismissals.progress_change_request_id', 'wbs_progress_change_requests.id')
+                ->where('wbs_notification_dismissals.user_id', $request->user()->id);
+        });
+
         if ($isReviewed) {
             $query->leftJoin('users as reviewers', 'reviewers.id', '=', 'wbs_progress_change_requests.reviewed_by');
 
@@ -162,6 +169,11 @@ class WbsProgressChangeRequestController extends Controller
         $pendingCount = WbsProgressChangeRequest::query()
             ->where('master_project_id', $project->id)
             ->where('status', 'pending')
+            ->whereNotExists(function ($dismissals) use ($request) {
+                $dismissals->selectRaw('1')->from('wbs_notification_dismissals')
+                    ->whereColumn('wbs_notification_dismissals.progress_change_request_id', 'wbs_progress_change_requests.id')
+                    ->where('wbs_notification_dismissals.user_id', $request->user()->id);
+            })
             ->count();
         $approvedCount = WbsProgressChangeRequest::query()
             ->where('master_project_id', $project->id)
@@ -226,6 +238,13 @@ class WbsProgressChangeRequestController extends Controller
             ->where('wbs_progress_change_requests.master_project_id', $project->id)
             ->where('wbs_progress_change_requests.requested_by', $request->user()->id);
 
+        $query->whereNotExists(function ($dismissals) use ($request) {
+            $dismissals->selectRaw('1')
+                ->from('wbs_notification_dismissals')
+                ->whereColumn('wbs_notification_dismissals.progress_change_request_id', 'wbs_progress_change_requests.id')
+                ->where('wbs_notification_dismissals.user_id', $request->user()->id);
+        });
+
         if ($statusFilter !== 'all') {
             $query->where('wbs_progress_change_requests.status', $statusFilter);
         }
@@ -242,6 +261,11 @@ class WbsProgressChangeRequestController extends Controller
         $counts = WbsProgressChangeRequest::query()
             ->where('master_project_id', $project->id)
             ->where('requested_by', $request->user()->id)
+            ->whereNotExists(function ($dismissals) use ($request) {
+                $dismissals->selectRaw('1')->from('wbs_notification_dismissals')
+                    ->whereColumn('wbs_notification_dismissals.progress_change_request_id', 'wbs_progress_change_requests.id')
+                    ->where('wbs_notification_dismissals.user_id', $request->user()->id);
+            })
             ->selectRaw('status, COUNT(*) as aggregate')
             ->groupBy('status')
             ->pluck('aggregate', 'status');
@@ -363,6 +387,35 @@ class WbsProgressChangeRequestController extends Controller
             'status' => 'success',
             'data' => $this->requestData($result),
         ]);
+    }
+
+    public function dismiss(Request $request, int|string $id, int|string $requestId): JsonResponse
+    {
+        $project = MasterProject::query()->find($id);
+        if (! $project) {
+            return response()->json(['status' => 'error', 'message' => 'Project tidak ditemukan.'], 404);
+        }
+
+        $changeRequest = WbsProgressChangeRequest::query()
+            ->where('master_project_id', $project->id)
+            ->whereKey($requestId)
+            ->where(function ($query) use ($request) {
+                if ($request->user()->role === 'PA') {
+                    $query->where('requested_by', $request->user()->id);
+                }
+            })
+            ->first();
+
+        if (! $changeRequest) {
+            return response()->json(['status' => 'error', 'message' => 'Notifikasi tidak ditemukan.'], 404);
+        }
+
+        \Illuminate\Support\Facades\DB::table('wbs_notification_dismissals')->updateOrInsert(
+            ['user_id' => $request->user()->id, 'progress_change_request_id' => $changeRequest->id],
+            ['created_at' => now(), 'updated_at' => now()],
+        );
+
+        return response()->json(['status' => 'success']);
     }
 
     /** @return array<string, mixed> */

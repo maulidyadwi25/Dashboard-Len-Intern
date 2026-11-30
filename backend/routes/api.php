@@ -49,6 +49,8 @@ Route::middleware('auth:sanctum')->group(function () {
         ->middleware('role:PA');
     Route::patch('/projects/{id}/wbs/progress-change-requests/{requestId}', [WbsProgressChangeRequestController::class, 'review'])
         ->middleware('role:VP');
+    Route::delete('/projects/{id}/wbs/progress-change-requests/{requestId}/notification', [WbsProgressChangeRequestController::class, 'dismiss'])
+        ->middleware('role:PA,VP');
     Route::get('/projects/{id}/wbs/weekly', [WbsController::class, 'weekly']);
     Route::get('/projects/{id}/wbs/week-summary', [WbsController::class, 'weekSummary']);
     Route::get('/projects/{id}/wbs/ai-summary', [WbsController::class, 'getAiSummary']);
