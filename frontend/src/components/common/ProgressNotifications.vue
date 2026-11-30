@@ -57,6 +57,16 @@ const unreadCount = computed(
       (item) => !readNotificationIds.value.includes(String(item.id)),
     ).length,
 );
+const unreadCountsByStatus = computed(() => {
+  const unread = notifications.value.filter(
+    (item) => !readNotificationIds.value.includes(String(item.id)),
+  );
+  return {
+    pending: unread.filter((item) => item.status === "pending").length,
+    approved: unread.filter((item) => item.status === "approved").length,
+    rejected: unread.filter((item) => item.status === "rejected").length,
+  };
+});
 const notificationCount = computed(() =>
   isVp.value
     ? counts.value.pending
@@ -298,35 +308,55 @@ onBeforeUnmount(() => {
       role="dialog"
       aria-label="Notifikasi progres"
     >
-      <header
-        class="flex items-start justify-between border-b border-slate-100 px-3.5 py-2.5"
-      >
-        <div>
+      <header class="border-b border-slate-100 px-3.5 py-3">
+        <div class="flex items-start justify-between gap-2">
           <h2 class="text-sm font-semibold text-slate-900">
             {{ isVp ? "Antrean Persetujuan" : "Status pengajuan saya" }}
           </h2>
-          <p class="mt-0.5 text-xs text-slate-500">
-            {{
-              isVp
-                ? `${counts.pending} menunggu persetujuan`
-                : `${counts.pending} menunggu · ${counts.approved} disetujui · ${counts.rejected} ditolak`
-            }}
-          </p>
+          <button
+            v-if="unreadCount > 0"
+            type="button"
+            class="shrink-0 rounded-md px-2 py-1 text-[10px] font-semibold text-primary hover:bg-primary/5"
+            @click.stop="markAllAsRead"
+          >
+            ✓ Tandai semua dibaca
+          </button>
         </div>
-        <button
-          v-if="unreadCount > 0"
-          type="button"
-          class="shrink-0 rounded-md px-2 py-1 text-[10px] font-semibold text-primary hover:bg-primary/5"
-          @click.stop="markAllAsRead"
+        <div
+          v-if="!isVp"
+          class="mt-2 flex flex-wrap gap-1.5 text-[10px] font-medium"
         >
-          ✓ Tandai semua dibaca
-        </button>
+          <span
+            class="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2 py-1 text-amber-800"
+            ><i class="h-1.5 w-1.5 rounded-full bg-amber-500" />{{
+              counts.pending
+            }}
+            Menunggu</span
+          >
+          <span
+            class="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-1 text-emerald-700"
+            ><i class="h-1.5 w-1.5 rounded-full bg-emerald-500" />{{
+              counts.approved
+            }}
+            Disetujui</span
+          >
+          <span
+            class="inline-flex items-center gap-1 rounded-full border border-rose-200 bg-rose-50 px-2 py-1 text-rose-700"
+            ><i class="h-1.5 w-1.5 rounded-full bg-rose-500" />{{
+              counts.rejected
+            }}
+            Ditolak</span
+          >
+        </div>
+        <p v-else class="mt-1 text-xs text-slate-500">
+          {{ counts.pending }} menunggu persetujuan
+        </p>
       </header>
 
       <nav class="flex gap-4 px-3.5 py-1.5" aria-label="Kategori notifikasi">
         <button
           type="button"
-          class="border-b-2 px-1 py-2 text-[11px] font-semibold transition-colors"
+          class="border-b-2 px-1 py-2 text-[10px] font-semibold transition-colors"
           :class="
             activeInboxTab === 'inbox'
               ? 'border-primary text-primary'
@@ -338,7 +368,7 @@ onBeforeUnmount(() => {
         </button>
         <button
           type="button"
-          class="border-b-2 px-1 py-2 text-[11px] font-semibold transition-colors"
+          class="border-b-2 px-1 py-2 text-[10px] font-semibold transition-colors"
           :class="
             activeInboxTab === 'unread'
               ? 'border-primary text-primary'
@@ -346,13 +376,13 @@ onBeforeUnmount(() => {
           "
           @click="activeInboxTab = 'unread'"
         >
-          Belum dibaca <span v-if="unreadCount">({{ unreadCount }})</span>
+          Belum dibaca <span>({{ unreadCount }})</span>
         </button>
         <select
           v-if="!isVp"
           v-model="activeStatus"
           aria-label="Filter status pengajuan"
-          class="ml-auto h-7 max-w-40 rounded-md border border-slate-200 bg-white px-2 text-[11px] font-medium text-slate-600 focus:outline-none focus:ring-2 focus:ring-primary/20"
+          class="ml-auto h-7 w-fit max-w-full rounded-md border border-slate-200 bg-white px-2 pr-5 text-[10px] font-medium text-slate-600 focus:outline-none focus:ring-2 focus:ring-primary/20"
         >
           <option value="all">
             Semua status ({{
@@ -507,7 +537,7 @@ onBeforeUnmount(() => {
                     </button>
                     <div
                       v-if="openNotificationMenuId === notification.id"
-                      class="absolute right-0 top-full z-10 mt-1 w-44 overflow-hidden rounded-lg border border-slate-200 bg-white py-1 shadow-lg"
+                      class="absolute right-0 bottom-full z-10 mb-1 w-44 overflow-hidden rounded-lg border border-slate-200 bg-white py-1 shadow-lg"
                     >
                       <button
                         type="button"
