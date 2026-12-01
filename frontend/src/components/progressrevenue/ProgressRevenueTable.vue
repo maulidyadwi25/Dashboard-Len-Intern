@@ -127,7 +127,7 @@ const isDateRangeInvalid = computed(
   () => hasDateRange.value && startOrdinal.value > endOrdinal.value,
 );
 const selectedPeriodLabel = computed(() => {
-  if (!hasDateRange.value) return "Semua Periode";
+  if (!hasAppliedDateRange.value) return "Semua Periode";
   const label = (period) =>
     `W${period.week} ${monthOptions[Number(period.month) - 1]?.label ?? ""} ${period.year}`.trim();
   return `${label(appliedStart.value)} – ${label(appliedEnd.value)}`;
@@ -138,6 +138,7 @@ function resetDateRange() {
   endPeriod.value = { week: "", month: "", year: "" };
   appliedStart.value = { ...startPeriod.value };
   appliedEnd.value = { ...endPeriod.value };
+  isRangePickerOpen.value = false;
 }
 
 /**
@@ -361,126 +362,22 @@ const handleDownload = () => {
       </div>
 
       <div class="flex flex-wrap items-center gap-2 rounded-lg px-3 py-2">
-        <span class="mr-1 text-xs font-bold text-on-surface-variant"
-          >● RENTANG:</span
-        >
-        <fieldset
-          class="flex min-w-0 items-center gap-1 rounded-md border border-outline-variant bg-surface-lowest px-2"
-        >
-          <legend class="sr-only">Dari</legend>
-          <span class="text-xs font-semibold text-on-surface-variant"
-            >DARI</span
-          >
-          <select
-            v-model="startPeriod.week"
-              @change="applyDateRange"
-            aria-label="Minggu mulai"
-            class="h-8 w-16 border-0 bg-transparent px-1 text-sm text-on-surface focus:outline-none focus:ring-0"
-          >
-            <option value="">W</option>
-            <option
-              v-for="week in weekOptions"
-              :key="week"
-              :value="String(week)"
-            >
-              W{{ week }}
-            </option>
-          </select>
-          <select
-            v-model="startPeriod.month"
-              @change="applyDateRange"
-            aria-label="Bulan mulai"
-            class="h-8 w-28 border-0 bg-transparent px-1 text-sm text-on-surface focus:outline-none focus:ring-0"
-          >
-            <option value="">Bulan</option>
-            <option
-              v-for="month in monthOptions"
-              :key="month.value"
-              :value="month.value"
-            >
-              {{ month.label }}
-            </option>
-          </select>
-          <select
-            v-model="startPeriod.year"
-              @change="applyDateRange"
-            aria-label="Tahun mulai"
-            class="h-8 w-20 border-0 bg-transparent px-1 text-sm text-on-surface focus:outline-none focus:ring-0"
-          >
-            <option value="">Tahun</option>
-            <option v-for="year in yearOptions" :key="year" :value="year">
-              {{ year }}
-            </option>
-          </select>
+        <span class="mr-1 text-xs font-bold text-on-surface-variant">● RENTANG:</span>
+        <fieldset class="flex min-w-0 items-center gap-1 rounded-md border border-outline-variant bg-surface-lowest px-2">
+          <legend class="sr-only">Dari</legend><span class="text-xs font-semibold text-on-surface-variant">DARI</span>
+          <select v-model="startPeriod.week" @change="applyDateRange" aria-label="Minggu mulai" class="h-8 w-16 border-0 bg-transparent px-1 text-sm text-on-surface focus:outline-none focus:ring-0"><option value="">W</option><option v-for="week in weekOptions" :key="week" :value="String(week)">W{{ week }}</option></select>
+          <select v-model="startPeriod.month" @change="applyDateRange" aria-label="Bulan mulai" class="h-8 w-28 border-0 bg-transparent px-1 text-sm text-on-surface focus:outline-none focus:ring-0"><option value="">Bulan</option><option v-for="month in monthOptions" :key="month.value" :value="month.value">{{ month.label }}</option></select>
+          <select v-model="startPeriod.year" @change="applyDateRange" aria-label="Tahun mulai" class="h-8 w-20 border-0 bg-transparent px-1 text-sm text-on-surface focus:outline-none focus:ring-0"><option value="">Tahun</option><option v-for="year in yearOptions" :key="year" :value="year">{{ year }}</option></select>
         </fieldset>
-
-        <span
-          class="hidden px-2 text-xl text-on-surface-variant lg:block"
-          aria-hidden="true"
-          >→</span
-        >
-
-        <fieldset
-          class="flex min-w-0 items-center gap-1 rounded-md border border-outline-variant bg-surface-lowest px-2"
-        >
-          <legend class="sr-only">Sampai</legend>
-          <span class="text-xs font-semibold text-primary">SAMPAI</span>
-          <select
-            v-model="endPeriod.week"
-              @change="applyDateRange"
-            aria-label="Minggu akhir"
-            class="h-8 w-16 border-0 bg-transparent px-1 text-sm text-on-surface focus:outline-none focus:ring-0"
-          >
-            <option value="">W</option>
-            <option
-              v-for="week in weekOptions"
-              :key="week"
-              :value="String(week)"
-            >
-              W{{ week }}
-            </option>
-          </select>
-          <select
-            v-model="endPeriod.month"
-              @change="applyDateRange"
-            aria-label="Bulan akhir"
-            class="h-8 w-28 border-0 bg-transparent px-1 text-sm text-on-surface focus:outline-none focus:ring-0"
-          >
-            <option value="">Bulan</option>
-            <option
-              v-for="month in monthOptions"
-              :key="month.value"
-              :value="month.value"
-            >
-              {{ month.label }}
-            </option>
-          </select>
-          <select
-            v-model="endPeriod.year"
-              @change="applyDateRange"
-            aria-label="Tahun akhir"
-            class="h-8 w-20 border-0 bg-transparent px-1 text-sm text-on-surface focus:outline-none focus:ring-0"
-          >
-            <option value="">Tahun</option>
-            <option v-for="year in yearOptions" :key="year" :value="year">
-              {{ year }}
-            </option>
-          </select>
+        <span class="hidden px-2 text-xl text-on-surface-variant lg:block" aria-hidden="true">→</span>
+        <fieldset class="flex min-w-0 items-center gap-1 rounded-md border border-outline-variant bg-surface-lowest px-2">
+          <legend class="sr-only">Sampai</legend><span class="text-xs font-semibold text-primary">SAMPAI</span>
+          <select v-model="endPeriod.week" @change="applyDateRange" aria-label="Minggu akhir" class="h-8 w-16 border-0 bg-transparent px-1 text-sm text-on-surface focus:outline-none focus:ring-0"><option value="">W</option><option v-for="week in weekOptions" :key="week" :value="String(week)">W{{ week }}</option></select>
+          <select v-model="endPeriod.month" @change="applyDateRange" aria-label="Bulan akhir" class="h-8 w-28 border-0 bg-transparent px-1 text-sm text-on-surface focus:outline-none focus:ring-0"><option value="">Bulan</option><option v-for="month in monthOptions" :key="month.value" :value="month.value">{{ month.label }}</option></select>
+          <select v-model="endPeriod.year" @change="applyDateRange" aria-label="Tahun akhir" class="h-8 w-20 border-0 bg-transparent px-1 text-sm text-on-surface focus:outline-none focus:ring-0"><option value="">Tahun</option><option v-for="year in yearOptions" :key="year" :value="year">{{ year }}</option></select>
         </fieldset>
-
-        <button
-          v-if="hasAppliedDateRange"
-          type="button"
-          class="h-8 whitespace-nowrap rounded-md border border-outline-variant bg-surface-lowest px-3 text-sm font-medium text-on-surface-variant"
-          :disabled="!hasDateSelection"
-          @click="resetDateRange"
-        >
-          ↻ Reset Filter
-        </button>
-        <span
-          class="ml-auto rounded-md border border-outline-variant bg-surface-lowest px-2 py-1 text-xs text-on-surface-variant"
-          >{{ flatWeeks.length }} Kolom Aktif</span
-        >
+        <button v-if="hasAppliedDateRange" type="button" class="h-8 whitespace-nowrap rounded-md border border-outline-variant bg-surface-lowest px-3 text-sm font-medium text-on-surface-variant" @click="resetDateRange">↻ Reset Filter</button>
+        <span class="ml-auto rounded-md border border-outline-variant bg-surface-lowest px-2 py-1 text-xs text-on-surface-variant">{{ flatWeeks.length }} Kolom Aktif</span>
       </div>
       <p v-if="isDateRangeInvalid" class="text-sm text-error" role="alert">
         Tanggal mulai harus lebih awal dari atau sama dengan tanggal akhir.
@@ -550,9 +447,20 @@ const handleDownload = () => {
       class="overflow-x-auto border border-outline-variant"
     >
       <table
-        :style="{ minWidth: `${220 + flatWeeks.length * 64}px` }"
+        :style="{
+          width: '100%',
+          minWidth: `${300 + flatWeeks.length * 64}px`,
+          tableLayout: 'fixed',
+        }"
         :class="['w-full border-collapse text-sm']"
       >
+        <colgroup>
+          <col style="width: 300px" />
+          <col
+            v-for="week in flatWeeks"
+            :key="`col-${week.label}-${week.index}`"
+          />
+        </colgroup>
         <thead>
           <!-- Month group row -->
           <tr class="bg-primary text-white">
