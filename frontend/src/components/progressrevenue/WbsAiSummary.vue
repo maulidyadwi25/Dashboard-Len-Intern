@@ -250,27 +250,35 @@ watch(
       <div v-if="!editing" class="flex shrink-0 items-center gap-2">
         <button
           type="button"
-          class="inline-flex h-9 items-center gap-2 rounded-lg bg-primary px-3.5 text-sm font-semibold text-on-primary transition-all hover:bg-primary-600 active:scale-95 disabled:cursor-wait disabled:opacity-50"
+          class="group inline-flex h-9 cursor-pointer items-center gap-2 rounded-lg bg-primary px-3.5 text-sm font-semibold text-on-primary shadow-xs transition-all duration-150 hover:bg-primary-600 hover:shadow-sm hover:ring-2 hover:ring-primary/25 active:scale-95 disabled:pointer-events-none disabled:opacity-50 disabled:shadow-none disabled:ring-0 disabled:active:scale-100"
+          :class="
+            generating ? 'disabled:cursor-wait' : 'disabled:cursor-not-allowed'
+          "
           :disabled="generating || loading"
           aria-label="Generate ulang ringkasan AI"
           title="Generate ulang"
           @click="requestGenerate"
         >
           <LoaderCircle v-if="generating" class="h-4 w-4 animate-spin" />
-          <RefreshCw v-else class="h-4 w-4" />
+          <RefreshCw
+            v-else
+            class="h-4 w-4 transition-transform duration-200 group-hover:rotate-90"
+          />
           <span>Generate ulang</span>
         </button>
 
         <button
           v-if="summary"
           type="button"
-          class="inline-flex h-9 items-center gap-2 rounded-lg bg-surface-container px-3.5 text-sm font-medium text-on-surface transition-colors hover:bg-surface-container-high"
+          class="group inline-flex h-9 cursor-pointer items-center gap-2 rounded-lg bg-surface-container px-3.5 text-sm font-medium text-on-surface transition-all duration-150 hover:bg-blue-50 hover:text-blue-600 active:scale-95 disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50"
           :disabled="generating || loading"
           aria-label="Edit ringkasan AI"
           title="Edit ringkasan"
           @click="beginEdit"
         >
-          <Pencil class="h-4 w-4 text-on-surface-variant" />
+          <Pencil
+            class="h-4 w-4 text-on-surface-variant transition-colors duration-150 group-hover:text-blue-500"
+          />
           <span>Edit</span>
         </button>
       </div>
@@ -471,9 +479,7 @@ watch(
               </div>
             </li>
           </ol>
-          <p v-else class="text-sm text-on-surface-variant italic">
-            -
-          </p>
+          <p v-else class="text-sm text-on-surface-variant italic">-</p>
         </section>
 
         <section class="space-y-2">
@@ -494,9 +500,7 @@ watch(
               {{ risk?.trim() || "-" }}
             </li>
           </ul>
-          <p v-else class="text-sm text-on-surface-variant italic">
-            -
-          </p>
+          <p v-else class="text-sm text-on-surface-variant italic">-</p>
         </section>
       </template>
     </div>
