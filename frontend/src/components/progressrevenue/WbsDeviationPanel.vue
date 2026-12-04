@@ -27,9 +27,13 @@ function formatWeight(value: number): string {
   return `${Number(value ?? 0).toLocaleString("id-ID", { maximumFractionDigits: 0 })}%`;
 }
 
-function barWidth(value: number): string {
-  const weight = Number(value ?? 0);
-  return `${Number.isFinite(weight) ? Math.min(100, Math.max(0, weight)) : 0}%`;
+function planAttainment(real: number, plan: number): number {
+  const realWeight = Number(real ?? 0);
+  const planWeight = Number(plan ?? 0);
+  if (!Number.isFinite(realWeight) || !Number.isFinite(planWeight) || planWeight <= 0) {
+    return 0;
+  }
+  return Math.min(100, Math.max(0, (realWeight / planWeight) * 100));
 }
 </script>
 
@@ -88,53 +92,26 @@ function barWidth(value: number): string {
               </span>
             </div>
 
-            <div class="space-y-2.5 border-t border-outline-variant/40 pt-3">
-              <div class="space-y-1">
-                <div class="flex justify-between gap-3 text-xs">
-                  <span class="text-on-surface-variant">Bobot Real</span>
-                  <span class="font-semibold tabular-nums text-on-surface">{{
-                    formatWeight(item.bobot_real)
-                  }}</span>
-                </div>
-                <div
-                  class="h-2 w-full overflow-hidden rounded-full bg-surface-container"
-                >
+            <div class="space-y-2 border-t border-outline-variant/40 pt-3">
+              <div class="flex items-center gap-3">
+                <div class="relative h-3 min-w-0 flex-1 overflow-hidden rounded-full bg-surface-container" :aria-label="`Realisasi terhadap plan WBS ${item.wbs_no}`">
                   <div
                     role="progressbar"
-                    :aria-label="`Bobot real WBS ${item.wbs_no}`"
-                    :aria-valuenow="
-                      Math.min(100, Math.max(0, Number(item.bobot_real) || 0))
-                    "
+                    :aria-label="`Realisasi terhadap plan WBS ${item.wbs_no}`"
+                    :aria-valuenow="planAttainment(item.bobot_real, item.bobot_plan)"
                     aria-valuemin="0"
                     aria-valuemax="100"
                     class="h-full rounded-full bg-primary transition-all duration-500"
-                    :style="{ width: barWidth(item.bobot_real) }"
+                    :style="{ width: `${planAttainment(item.bobot_real, item.bobot_plan)}%` }"
                   />
                 </div>
+                <span class="shrink-0 text-sm font-semibold tabular-nums text-on-surface">
+                  {{ formatWeight(item.bobot_real) }}
+                </span>
               </div>
-              <div class="space-y-1">
-                <div class="flex justify-between gap-3 text-xs">
-                  <span class="text-on-surface-variant">Bobot Plan</span>
-                  <span class="font-semibold tabular-nums text-on-surface">{{
-                    formatWeight(item.bobot_plan)
-                  }}</span>
-                </div>
-                <div
-                  class="h-2 w-full overflow-hidden rounded-full bg-surface-container"
-                >
-                  <div
-                    role="progressbar"
-                    :aria-label="`Bobot plan WBS ${item.wbs_no}`"
-                    :aria-valuenow="
-                      Math.min(100, Math.max(0, Number(item.bobot_plan) || 0))
-                    "
-                    aria-valuemin="0"
-                    aria-valuemax="100"
-                    class="h-full rounded-full bg-secondary transition-all duration-500"
-                    :style="{ width: barWidth(item.bobot_plan) }"
-                  />
-                </div>
-              </div>
+              <p class="text-xs text-on-surface-variant">
+                Bobot Plan: <strong class="font-semibold text-on-surface">{{ formatWeight(item.bobot_plan) }}</strong>
+              </p>
             </div>
           </div>
         </div>
