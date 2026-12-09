@@ -18,6 +18,9 @@ class ProjectProfile extends Model
         'project_name',
         'pimpro_name',
         'report_pic',
+        'project_analyst',
+        'sumber_dana',
+        'status',
         'contract_value',
     ];
 

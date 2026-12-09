@@ -171,341 +171,327 @@
           <tr v-if="hierarchicalData.length === 0">
             <td :colspan="showPaymentColumns ? 49 : 28" class="text-center py-10 text-slate-500 font-medium">Data tidak ditemukan.</td>
           </tr>
-          
-          <template v-else v-for="(item, pIdx) in pagedData" :key="item.no">
-            <!-- Main Row -->
-            <tr class="group transition-colors" :class="pIdx % 2 === 1 ? 'bg-background hover:bg-slate-100' : 'bg-white hover:bg-slate-50'">
-              <td class="px-2 py-3 text-center text-on-surface font-bold border-r border-gray-100 sticky left-0 z-20 w-16 min-w-[64px] max-w-[64px]" :class="[pIdx % 2 === 1 ? 'bg-background group-hover:bg-slate-100' : 'bg-white group-hover:bg-slate-50']">
-                <div class="flex items-center justify-center gap-1">
-                  <button 
-                    v-if="item.children && item.children.length > 0" 
-                    @click="toggleRow(item.no)" 
-                    class="w-5 h-5 rounded-full bg-primary-400/20 text-primary-500 flex items-center justify-center font-bold text-label-caps hover:bg-primary-400 cursor-pointer tracking-wider"
-                  >
-                    {{ expandedRows.includes(item.no) ? '-' : '+' }}
-                  </button>
-                  <span v-else class="w-5 h-5"></span>
-                  <span>{{ item.no }}</span>
-                </div>
-              </td>
-              <!-- Fixed Column: Procurement Name -->
-              <td class="p-3 font-semibold text-on-surface border-r border-gray-100 truncate w-[240px] min-w-[240px] max-w-[240px] sticky left-16 z-20 name-col" :class="[pIdx % 2 === 1 ? 'bg-background group-hover:bg-slate-100' : 'bg-white group-hover:bg-slate-50']" :title="item.name">{{ item.name }}</td>
-              <!-- Fixed Column: Project Name -->
-              <td class="p-3 text-on-surface-variant border-r border-gray-100 truncate w-[200px] min-w-[200px] max-w-[200px] sticky left-[304px] z-20 shadow-[4px_0_8px_-3px_rgba(0,0,0,0.06)] name-col" :class="[pIdx % 2 === 1 ? 'bg-background group-hover:bg-slate-100' : 'bg-white group-hover:bg-slate-50']" :title="projectName">{{ projectName || '-' }}</td>
-              <td class="p-3 text-on-surface-variant border-r border-gray-100">{{ item.vendor }}</td>
-              <td class="p-3 text-on-surface-variant border-r border-gray-100">{{ item.targetToa }}</td>
-              <td class="p-3 text-center border-r border-gray-100 relative">
-                <span class="px-2 py-0.5 text-label-caps font-bold rounded-full pointer-events-none tracking-wider" :class="getStatusBadgeClass(item.status)">{{ item.status }}</span>
-                <select
-                  v-if="editingNo === String(item.no)"
-                  v-model="item.status"
-                  @change="saveField(item, 'status', item.status)"
-                  title="Klik untuk mengubah" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
-                >
-                  <option v-for="sOpt in statusOptions" :key="sOpt" :value="sOpt">
-                    {{ sOpt }}
-                  </option>
-                </select>
-              </td>
-              <!-- Progress Badge (click to edit inline) -->
-              <td class="p-3 text-center border-r border-gray-100 relative">
-                <span class="px-2 py-0.5 text-label-caps font-bold rounded-full whitespace-nowrap inline-flex items-center gap-1.5 pointer-events-none tracking-wider" :class="getProgressBadgeClass(item.progress)"><span class="w-1.5 h-1.5 rounded-full bg-current"></span>{{ progressTahapanLabel(item.progress) }}</span>
-                <select
-                  v-if="editingNo === String(item.no)"
-                  v-model="item.progress"
-                  @change="saveField(item, 'progress', item.progress)"
-                  title="Klik untuk mengubah" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
-                >
-                  <option v-for="progOpt in progressOptions" :key="progOpt" :value="progOpt">
-                    {{ progOpt }}
-                  </option>
-                </select>
-              </td>
-              <!-- Priority (click to edit inline) -->
-              <td class="p-3 text-center border-r border-gray-100 relative">
-                <span class="pointer-events-none text-body-sm font-bold whitespace-nowrap" :class="getPriorityTextClass(item.priority)">{{ priorityMark(item.priority) }} {{ item.priority }}</span>
-                <select
-                  v-if="editingNo === String(item.no)"
-                  v-model="item.priority"
-                  @change="saveField(item, 'priority', item.priority)"
-                  title="Klik untuk mengubah" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
-                >
-                  <option v-for="pOpt in priorityOptions" :key="pOpt" :value="pOpt">
-                    {{ pOpt }}
-                  </option>
-                </select>
-              </td>
-              <td class="p-3 text-on-surface-variant border-r border-gray-100">{{ item.jenis }}</td>
-              <td class="p-3 text-on-surface-variant border-r border-gray-100">{{ item.paymentType }}</td>
-              <td class="p-3 text-on-surface-variant border-r border-gray-100">{{ item.procPolicy || '-' }}</td>
-              <td class="p-3 text-on-surface-variant border-r border-gray-100">{{ item.noHps || '-' }}</td>
-              <td class="p-3 text-on-surface-variant border-r border-gray-100 whitespace-nowrap">{{ item.tanggalHps || '-' }}</td>
-              <td class="p-3 text-on-surface-variant border-r border-gray-100">{{ item.rks || '-' }}</td>
-              <td class="p-3 text-on-surface-variant border-r border-gray-100 whitespace-nowrap">{{ item.tanggalRks || '-' }}</td>
-              <td class="p-3 text-on-surface-variant border-r border-gray-100">{{ item.picOme || '-' }}</td>
-              <td class="p-3 text-on-surface-variant border-r border-gray-100">{{ item.noPr || '-' }}</td>
-              <td class="p-3 text-on-surface-variant border-r border-gray-100">{{ item.procOps || '-' }}</td>
-              <td class="p-3 text-on-surface-variant border-r border-gray-100">{{ item.noPo || '-' }}</td>
-              <td class="p-3 text-center border-r border-gray-100 relative">
-                <span v-if="item.kontrakStatus && item.kontrakStatus !== '-'" class="px-2 py-0.5 text-label-caps font-bold rounded-full whitespace-nowrap inline-flex items-center gap-1.5 pointer-events-none tracking-wider" :class="getKontrakBadgeClass(item.kontrakStatus)"><span class="w-1.5 h-1.5 rounded-full bg-current"></span>{{ item.kontrakStatus }}</span>
-                <span v-else class="text-slate-500 pointer-events-none">-</span>
-                <select
-                  v-if="editingNo === String(item.no)"
-                  v-model="item.kontrakStatus"
-                  @change="saveField(item, 'kontrak_status', item.kontrakStatus)"
-                  title="Klik untuk mengubah" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
-                >
-                  <option value="">- (kosong)</option>
-                  <option v-for="kOpt in kontrakOptions" :key="kOpt" :value="kOpt">
-                    {{ kOpt }}
-                  </option>
-                </select>
-              </td>
-              <td class="p-3 text-right font-semibold text-on-surface-variant border-r border-gray-100 num-col">{{ formatCurrency(item.nilaiRab, item.mataUang) }}</td>
-              <td class="p-3 text-right font-semibold text-on-surface-variant border-r border-gray-100 num-col">{{ formatCurrency(item.realisasi, item.mataUang) }}</td>
-              <td class="p-3 text-center border-r border-gray-100">
-                <span class="px-2 py-0.5 text-label-caps font-bold rounded-md shadow-2xs tracking-wider" :class="getCurrencyBadgeStyle(item.mataUang)">
-                  {{ item.mataUang || 'IDR' }}
-                </span>
-              </td>
-              <td class="p-3 text-center text-on-surface-variant border-r border-gray-100 font-semibold">{{ calculateEfficiency(item) }}</td>
-              <td class="p-3 text-on-surface-variant border-r border-gray-100">{{ item.dueDate || '-' }}</td>
-              <td class="p-3 text-on-surface-variant border-r border-gray-100">{{ item.estimatedDelivery || '-' }}</td>
-              <td class="p-3 text-on-surface-variant border-r border-gray-100 relative">
-                <span class="pointer-events-none">{{ item.deliveryStatus || '-' }}</span>
-                <select
-                  v-if="editingNo === String(item.no)"
-                  v-model="item.deliveryStatus"
-                  @change="saveField(item, 'delivery_status', item.deliveryStatus)"
-                  title="Klik untuk mengubah" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
-                >
-                  <option v-for="dOpt in deliveryStatusOptions2" :key="dOpt" :value="dOpt">
-                    {{ dOpt }}
-                  </option>
-                </select>
-              </td>
-              <!-- Payment Details (can be hidden) -->
-              <template v-if="showPaymentColumns">
-                <template v-for="tKey in ['dp', 'termin1', 'termin2', 'termin3']" :key="tKey">
-                  <td class="p-2 text-on-surface-variant border-r border-gray-100 text-center">{{ item[tKey]?.tanggalSubmit || '-' }}</td>
-                  <td class="p-2 text-right text-on-surface-variant border-r border-gray-100">{{ item[tKey]?.nilai ? formatCurrency(item[tKey].nilai, item.mataUang) : '-' }}</td>
-                  <td class="p-2 text-on-surface-variant border-r border-gray-100 text-center">{{ item[tKey]?.grSes || '-' }}</td>
-                  <td class="p-2 text-on-surface-variant border-r border-gray-100 text-center">{{ item[tKey]?.noSpp || '-' }}</td>
-                </template>
 
-                <td class="p-2 text-on-surface-variant border-r border-gray-100 text-center relative">
-                  <span class="pointer-events-none">{{ item.paymentPriority || '-' }}</span>
-                  <select
-                    v-if="editingNo === String(item.no)"
-                    v-model="item.paymentPriority"
-                    @change="saveField(item, 'payment_priority', item.paymentPriority)"
-                    title="Klik untuk mengubah" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
-                  >
-                    <option v-for="ppOpt in paymentPriorityOptions" :key="ppOpt" :value="ppOpt">
-                      {{ ppOpt }}
-                    </option>
-                  </select>
-                </td>
+          <tr
+            v-for="row in displayRows"
+            :key="row.key"
+            class="group transition-colors"
+            :class="row.isChild
+              ? 'bg-blue-50/30 hover:bg-blue-50/60'
+              : (row.pIdx % 2 === 1 ? 'bg-background hover:bg-slate-100' : 'bg-white hover:bg-slate-50')"
+          >
+            <!-- NO (nomor urut sort+filter; no asli di tooltip) -->
+            <td class="px-2 py-3 text-center border-r border-gray-100 sticky left-0 z-20 w-16 min-w-[64px] max-w-[64px]" :class="stickyBg(row)">
+              <div v-if="!row.isChild" class="flex items-center justify-center gap-1">
+                <button
+                  v-if="row.data.children && row.data.children.length > 0"
+                  @click="toggleRow(row.data.no)"
+                  :title="expandedRows.includes(row.data.no) ? 'Tutup sub-item' : 'Buka sub-item'"
+                  class="w-5 h-5 rounded-full bg-primary-400/20 text-primary-600 flex items-center justify-center font-bold text-[13px] hover:bg-primary-400 cursor-pointer leading-none"
+                >
+                  {{ expandedRows.includes(row.data.no) ? '▼' : '›' }}
+                </button>
+                <span v-else class="w-5 h-5"></span>
+                <span class="text-on-surface font-bold" :title="'No. asli: ' + row.data.no">{{ row.data._displayNo ?? row.data.no }}</span>
+              </div>
+              <span v-else class="text-slate-500 text-label-caps font-semibold tracking-wider" :title="'No. asli: ' + row.data.no">↳ {{ row.data.no }}</span>
+            </td>
 
-                <template v-for="pKey in ['dp', 't1', 't2', 't3']" :key="pKey">
-                  <td class="p-2 text-center border-r border-gray-100">
-                    <span v-if="item.paymentStatus?.[pKey]" class="text-[9px] font-bold px-1.5 py-0.5 rounded" :class="getPaymentBadgeClass(item.paymentStatus[pKey])">{{ item.paymentStatus[pKey] }}</span>
-                    <span v-else>-</span>
-                  </td>
-                </template>
+            <!-- NAMA PENGADAAN -->
+            <td
+              class="p-3 border-r border-gray-100 truncate w-[240px] min-w-[240px] max-w-[240px] sticky left-16 z-20 name-col"
+              :class="[row.isChild ? 'font-medium text-slate-500' : 'font-semibold text-on-surface', stickyBg(row)]"
+              :title="row.data.name"
+            >{{ row.data.name }}</td>
+
+            <!-- NAMA PROYEK -->
+            <td
+              class="p-3 border-r border-gray-100 truncate w-[200px] min-w-[200px] max-w-[200px] sticky left-[304px] z-20 shadow-[4px_0_8px_-3px_rgba(0,0,0,0.06)] name-col"
+              :class="[row.isChild ? 'text-slate-500' : 'text-on-surface-variant', stickyBg(row)]"
+              :title="projectName"
+            >{{ projectName || '-' }}</td>
+
+            <!-- NAMA VENDOR (editable s/d NO PO) -->
+            <td class="p-3 border-r border-gray-100" :class="row.isChild ? 'text-slate-500' : 'text-on-surface-variant'">
+              <input
+                v-if="isEditing(row.data)"
+                v-model="editDraft.vendor"
+                @input="onDraftChange('vendor')"
+                class="edit-input"
+              />
+              <template v-else>{{ row.data.vendor || '-' }}</template>
+            </td>
+
+            <!-- TARGET TGL PENGADAAN -->
+            <td class="p-3 border-r border-gray-100 whitespace-nowrap" :class="row.isChild ? 'text-slate-500' : 'text-on-surface-variant'">
+              <input
+                v-if="isEditing(row.data)"
+                v-model="editDraft.targetToa"
+                @input="onDraftChange('targetToa')"
+                class="edit-input"
+              />
+              <template v-else>{{ row.data.targetToa || '-' }}</template>
+            </td>
+
+            <!-- STATUS (tampilan Overdue dari dueDate) -->
+            <td class="p-3 text-center border-r border-gray-100">
+              <select
+                v-if="isEditing(row.data)"
+                v-model="editDraft.status"
+                @change="onDraftChange('status')"
+                class="edit-select"
+              >
+                <option
+                  v-for="sOpt in statusOptions"
+                  :key="sOpt"
+                  :value="sOpt"
+                  :disabled="sOpt.toLowerCase() === 'done' && !draftCanSetDone"
+                  :title="(sOpt.toLowerCase() === 'done' && !draftCanSetDone) ? 'Status Done hanya bisa dipilih setelah progress DELIVERED' : ''"
+                >{{ sOpt }}</option>
+              </select>
+              <span v-else class="px-2 py-0.5 text-label-caps font-bold rounded-full tracking-wider" :class="getStatusBadgeClass(displayStatus(row.data))">
+                {{ displayStatus(row.data) }}
+              </span>
+            </td>
+
+            <!-- STATUS TAHAPAN (progress) -->
+            <td class="p-3 text-center border-r border-gray-100">
+              <select
+                v-if="isEditing(row.data)"
+                v-model="editDraft.progress"
+                @change="onDraftChange('progress')"
+                class="edit-select"
+              >
+                <option
+                  v-for="progOpt in progressOptions"
+                  :key="progOpt"
+                  :value="progOpt"
+                  :disabled="!canSelectProgress(progOpt)"
+                  :title="canSelectProgress(progOpt) ? '' : 'Tahap hanya boleh naik maksimal 1 per satu kali simpan'"
+                >{{ progOpt }}</option>
+              </select>
+              <span
+                v-else
+                class="px-2 py-0.5 text-label-caps font-bold rounded-full whitespace-nowrap inline-flex items-center gap-1.5 tracking-wider"
+                :class="getProgressBadgeClass(row.data.progress)"
+              ><span class="w-1.5 h-1.5 rounded-full bg-current"></span>{{ progressTahapanLabel(row.data.progress) }}</span>
+            </td>
+
+            <!-- PRIORITY -->
+            <td class="p-3 text-center border-r border-gray-100">
+              <select
+                v-if="isEditing(row.data)"
+                v-model="editDraft.priority"
+                @change="onDraftChange('priority')"
+                class="edit-select"
+              >
+                <option v-for="pOpt in priorityOptions" :key="pOpt" :value="pOpt">{{ pOpt }}</option>
+              </select>
+              <span v-else class="text-body-sm font-bold whitespace-nowrap" :class="getPriorityTextClass(row.data.priority)">{{ priorityMark(row.data.priority) }} {{ row.data.priority }}</span>
+            </td>
+
+            <!-- JENIS -->
+            <td class="p-3 border-r border-gray-100" :class="row.isChild ? 'text-slate-500' : 'text-on-surface-variant'">
+              <input v-if="isEditing(row.data)" v-model="editDraft.jenis" @input="onDraftChange('jenis')" class="edit-input" />
+              <template v-else>{{ row.data.jenis || '-' }}</template>
+            </td>
+
+            <!-- PAYMENT TYPE -->
+            <td class="p-3 border-r border-gray-100" :class="row.isChild ? 'text-slate-500' : 'text-on-surface-variant'">
+              <input v-if="isEditing(row.data)" v-model="editDraft.paymentType" @input="onDraftChange('paymentType')" class="edit-input" />
+              <template v-else>{{ row.data.paymentType || '-' }}</template>
+            </td>
+
+            <!-- PROC. POLICY -->
+            <td class="p-3 border-r border-gray-100" :class="row.isChild ? 'text-slate-500' : 'text-on-surface-variant'">
+              <input v-if="isEditing(row.data)" v-model="editDraft.procPolicy" @input="onDraftChange('procPolicy')" class="edit-input" />
+              <template v-else>{{ row.data.procPolicy || '-' }}</template>
+            </td>
+
+            <!-- NO HPS (isi -> progress maju ke HPS) -->
+            <td class="p-3 border-r border-gray-100" :class="row.isChild ? 'text-slate-500' : 'text-on-surface-variant'">
+              <input v-if="isEditing(row.data)" v-model="editDraft.noHps" @input="onDraftChange('noHps')" class="edit-input" :title="'Mengisi No HPS otomatis maju tahap ke HPS'" />
+              <template v-else>{{ row.data.noHps || '-' }}</template>
+            </td>
+
+            <!-- TANGGAL HPS -->
+            <td class="p-3 border-r border-gray-100 whitespace-nowrap" :class="row.isChild ? 'text-slate-500' : 'text-on-surface-variant'">
+              <input v-if="isEditing(row.data)" v-model="editDraft.tanggalHps" @input="onDraftChange('tanggalHps')" class="edit-input" />
+              <template v-else>{{ row.data.tanggalHps || '-' }}</template>
+            </td>
+
+            <!-- RKS (isi -> progress maju ke RKS) -->
+            <td class="p-3 border-r border-gray-100" :class="row.isChild ? 'text-slate-500' : 'text-on-surface-variant'">
+              <input v-if="isEditing(row.data)" v-model="editDraft.rks" @input="onDraftChange('rks')" class="edit-input" :title="'Mengisi RKS otomatis maju tahap ke RKS'" />
+              <template v-else>{{ row.data.rks || '-' }}</template>
+            </td>
+
+            <!-- TANGGAL RKS -->
+            <td class="p-3 border-r border-gray-100 whitespace-nowrap" :class="row.isChild ? 'text-slate-500' : 'text-on-surface-variant'">
+              <input v-if="isEditing(row.data)" v-model="editDraft.tanggalRks" @input="onDraftChange('tanggalRks')" class="edit-input" />
+              <template v-else>{{ row.data.tanggalRks || '-' }}</template>
+            </td>
+
+            <!-- PIC OME -->
+            <td class="p-3 border-r border-gray-100" :class="row.isChild ? 'text-slate-500' : 'text-on-surface-variant'">
+              <input v-if="isEditing(row.data)" v-model="editDraft.picOme" @input="onDraftChange('picOme')" class="edit-input" />
+              <template v-else>{{ row.data.picOme || '-' }}</template>
+            </td>
+
+            <!-- NO PR -->
+            <td class="p-3 border-r border-gray-100" :class="row.isChild ? 'text-slate-500' : 'text-on-surface-variant'">
+              <input v-if="isEditing(row.data)" v-model="editDraft.noPr" @input="onDraftChange('noPr')" class="edit-input" />
+              <template v-else>{{ row.data.noPr || '-' }}</template>
+            </td>
+
+            <!-- PROC. OPS -->
+            <td class="p-3 border-r border-gray-100" :class="row.isChild ? 'text-slate-500' : 'text-on-surface-variant'">
+              <input v-if="isEditing(row.data)" v-model="editDraft.procOps" @input="onDraftChange('procOps')" class="edit-input" />
+              <template v-else>{{ row.data.procOps || '-' }}</template>
+            </td>
+
+            <!-- NO PO (batas edit bebas) -->
+            <td class="p-3 border-r border-gray-100" :class="row.isChild ? 'text-slate-500' : 'text-on-surface-variant'">
+              <input v-if="isEditing(row.data)" v-model="editDraft.noPo" @input="onDraftChange('noPo')" class="edit-input" />
+              <template v-else>{{ row.data.noPo || '-' }}</template>
+            </td>
+
+            <!-- STATUS KONTRAK (hanya bisa diubah setelah tahap PO) -->
+            <td class="p-3 text-center border-r border-gray-100">
+              <select
+                v-if="isEditing(row.data)"
+                v-model="editDraft.kontrakStatus"
+                @change="onDraftChange('kontrakStatus')"
+                :disabled="!draftKontrakAllowed"
+                :title="draftKontrakAllowed ? 'Ubah status kontrak' : 'Hanya bisa diubah setelah tahap PO'"
+                class="edit-select"
+                :class="draftKontrakAllowed ? '' : 'opacity-60 cursor-not-allowed'"
+              >
+                <option value="">- (kosong)</option>
+                <option v-for="kOpt in kontrakOptions" :key="kOpt" :value="kOpt">{{ kOpt }}</option>
+              </select>
+              <span
+                v-else-if="row.data.kontrakStatus && row.data.kontrakStatus !== '-'"
+                class="px-2 py-0.5 text-label-caps font-bold rounded-full whitespace-nowrap inline-flex items-center gap-1.5 tracking-wider"
+                :class="getKontrakBadgeClass(row.data.kontrakStatus)"
+              ><span class="w-1.5 h-1.5 rounded-full bg-current"></span>{{ row.data.kontrakStatus }}</span>
+              <span v-else class="text-slate-500">-</span>
+            </td>
+
+            <!-- NILAI RAB/RAP -->
+            <td class="p-3 text-right font-semibold border-r border-gray-100 num-col" :class="row.isChild ? 'text-on-surface-variant font-medium' : 'text-on-surface-variant'">
+              {{ formatCurrency(row.data.nilaiRab, row.data.mataUang) }}
+            </td>
+
+            <!-- REALISASI -->
+            <td class="p-3 text-right font-semibold border-r border-gray-100 num-col" :class="row.isChild ? 'text-on-surface-variant font-medium' : 'text-on-surface-variant'">
+              {{ formatCurrency(row.data.realisasi, row.data.mataUang) }}
+            </td>
+
+            <!-- MATA UANG -->
+            <td class="p-3 text-center border-r border-gray-100">
+              <span class="px-2 py-0.5 text-label-caps font-bold rounded-md shadow-2xs tracking-wider" :class="getCurrencyBadgeStyle(row.data.mataUang)">
+                {{ row.data.mataUang || 'IDR' }}
+              </span>
+            </td>
+
+            <!-- EFISIENSI -->
+            <td class="p-3 text-center border-r border-gray-100 font-semibold" :class="row.isChild ? 'text-slate-500 font-medium' : 'text-on-surface-variant'">
+              {{ calculateEfficiency(row.data) }}
+            </td>
+
+            <!-- DUE DATE (merah bila overdue) -->
+            <td class="p-3 border-r border-gray-100 whitespace-nowrap" :class="isOverdueRow(row.data) ? 'text-error font-bold' : (row.isChild ? 'text-slate-500' : 'text-on-surface-variant')">
+              {{ row.data.dueDate || '-' }}
+            </td>
+
+            <!-- ESTIMATED DELIVERY -->
+            <td class="p-3 border-r border-gray-100 whitespace-nowrap" :class="row.isChild ? 'text-slate-500' : 'text-on-surface-variant'">
+              {{ row.data.estimatedDelivery || '-' }}
+            </td>
+
+            <!-- DELIVERY STATUS (otomatis mengikuti tahap progress) -->
+            <td class="p-3 border-r border-gray-100" :class="row.isChild ? 'text-slate-500' : 'text-on-surface-variant'">
+              <span v-if="isEditing(row.data)" class="font-semibold" :class="autoDeliveryFor(editDraft.progress) === 'DELIVERED' ? 'text-emerald-600' : 'text-slate-500'">
+                {{ autoDeliveryFor(editDraft.progress) }}
+              </span>
+              <span v-else class="font-semibold" :class="autoDeliveryFor(row.data.progress) === 'DELIVERED' ? 'text-emerald-600' : 'text-slate-500'" :title="'Nilai sheet: ' + (row.data.deliveryStatus || '-')">
+                {{ autoDeliveryFor(row.data.progress) }}
+              </span>
+            </td>
+
+            <!-- Payment Details (can be hidden) -->
+            <template v-if="showPaymentColumns">
+              <template v-for="tKey in ['dp', 'termin1', 'termin2', 'termin3']" :key="tKey">
+                <td class="p-2 border-r border-gray-100 text-center" :class="row.isChild ? 'text-slate-500' : 'text-on-surface-variant'">{{ row.data[tKey]?.tanggalSubmit || '-' }}</td>
+                <td class="p-2 text-right border-r border-gray-100" :class="row.isChild ? 'text-slate-500' : 'text-on-surface-variant'">{{ row.data[tKey]?.nilai ? formatCurrency(row.data[tKey].nilai, row.data.mataUang) : '-' }}</td>
+                <td class="p-2 border-r border-gray-100 text-center" :class="row.isChild ? 'text-slate-500' : 'text-on-surface-variant'">{{ row.data[tKey]?.grSes || '-' }}</td>
+                <td class="p-2 border-r border-gray-100 text-center" :class="row.isChild ? 'text-slate-500' : 'text-on-surface-variant'">{{ row.data[tKey]?.noSpp || '-' }}</td>
               </template>
 
-              <!-- Action Buttons -->
-              <td class="p-2 text-center whitespace-nowrap">
-                <div class="flex items-center justify-center gap-1.5">
+              <td class="p-2 border-r border-gray-100 text-center">
+                <select
+                  v-if="isEditing(row.data)"
+                  v-model="editDraft.paymentPriority"
+                  @change="onDraftChange('paymentPriority')"
+                  class="edit-select"
+                >
+                  <option v-for="ppOpt in paymentPriorityOptions" :key="ppOpt" :value="ppOpt">{{ ppOpt }}</option>
+                </select>
+                <span v-else>{{ row.data.paymentPriority || '-' }}</span>
+              </td>
+
+              <template v-for="pKey in ['dp', 't1', 't2', 't3']" :key="pKey">
+                <td class="p-2 text-center border-r border-gray-100">
+                  <span v-if="row.data.paymentStatus?.[pKey]" class="text-[9px] font-bold px-1.5 py-0.5 rounded" :class="getPaymentBadgeClass(row.data.paymentStatus[pKey])">{{ row.data.paymentStatus[pKey] }}</span>
+                  <span v-else>-</span>
+                </td>
+              </template>
+            </template>
+
+            <!-- Action Buttons -->
+            <td class="p-2 text-center whitespace-nowrap">
+              <div class="flex items-center justify-center gap-1.5">
+                <!-- Mode edit: Simpan / Batalkan -->
+                <template v-if="isEditing(row.data)">
                   <button
-                    @click="goToDetail(item.no)"
+                    @click="saveDraft(row.data)"
+                    title="Simpan perubahan"
+                    class="w-7 h-7 rounded-md bg-emerald-500 hover:bg-emerald-600 text-white flex items-center justify-center shadow-xs cursor-pointer font-bold"
+                  >✓</button>
+                  <button
+                    @click="cancelEdit"
+                    title="Batalkan perubahan"
+                    class="w-7 h-7 rounded-md bg-[#737686]/15 hover:bg-[#737686]/30 text-on-surface-variant flex items-center justify-center cursor-pointer font-bold"
+                  >✗</button>
+                </template>
+                <!-- Mode lihat -->
+                <template v-else>
+                  <button
+                    @click="goToDetail(row.data.no)"
                     title="Lihat detail"
-                    class="w-7 h-7 text-slate-500 hover:text-primary-500 flex items-center justify-center transition-colors cursor-pointer"
+                    class="w-7 h-7 text-slate-500 hover:text-primary-500 flex items-center justify-center cursor-pointer"
                   >
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg>
                   </button>
                   <button
-                    @click="toggleEdit(item.no)"
-                    :title="editingNo === String(item.no) ? 'Selesai edit' : 'Ubah baris ini'"
-                    class="w-7 h-7 flex items-center justify-center transition-colors cursor-pointer rounded-md"
-                    :class="editingNo === String(item.no) ? 'bg-primary-500 text-white shadow-xs' : 'text-slate-500 hover:text-on-surface'"
+                    @click="toggleEdit(row.data)"
+                    title="Ubah baris ini"
+                    class="w-7 h-7 flex items-center justify-center rounded-md text-slate-500 hover:text-on-surface cursor-pointer"
                   >
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
                   </button>
                   <button
-                    @click="openModal(item, 'delete')"
+                    @click="openModal(row.data, 'delete')"
                     title="Hapus data"
-                    class="w-7 h-7 text-slate-500 hover:text-on-surface flex items-center justify-center transition-colors cursor-pointer"
+                    class="w-7 h-7 text-slate-500 hover:text-on-surface flex items-center justify-center cursor-pointer"
                   >
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
                   </button>
-                </div>
-              </td>
-            </tr>
-
-            <!-- Sub-Item Rows -->
-            <template v-if="expandedRows.includes(item.no) && item.children && item.children.length > 0">
-              <tr v-for="child in item.children" :key="child.no" class="group bg-blue-50/30 hover:bg-blue-50/60 transition-colors">
-                <td class="px-2 py-3 text-center text-slate-500 text-label-caps font-semibold border-r border-gray-100 sticky left-0 z-20 bg-[#f4f8fe] group-hover:bg-[#e8f1fc] w-16 min-w-[64px] max-w-[64px] tracking-wider">
-                  ↳ {{ child.no }}
-                </td>
-                <!-- Fixed Column: Sub-Item Name -->
-                <td class="p-3 pl-6 font-medium text-on-surface-variant border-r border-gray-100 truncate w-[240px] min-w-[240px] max-w-[240px] sticky left-16 z-20 bg-[#f4f8fe] group-hover:bg-[#e8f1fc] name-col" :title="child.name">{{ child.name }}</td>
-                <!-- Fixed Column: Project Name (Sub-Item) -->
-                <td class="p-3 text-slate-500 border-r border-gray-100 truncate w-[200px] min-w-[200px] max-w-[200px] sticky left-[304px] z-20 bg-[#f4f8fe] group-hover:bg-[#e8f1fc] shadow-[4px_0_8px_-3px_rgba(0,0,0,0.06)] name-col" :title="projectName">{{ projectName || '-' }}</td>
-                <td class="p-3 text-slate-500 border-r border-gray-100">{{ child.vendor }}</td>
-                <td class="p-3 text-slate-500 border-r border-gray-100">{{ child.targetToa }}</td>
-                <td class="p-3 text-center border-r border-gray-100 relative">
-                  <span class="px-2 py-0.5 text-label-caps font-bold rounded-full pointer-events-none tracking-wider" :class="getStatusBadgeClass(child.status)">{{ child.status }}</span>
-                <select
-                  v-if="editingNo === String(child.no)"
-                  v-model="child.status"
-                    @change="saveField(child, 'status', child.status)"
-                    title="Klik untuk mengubah" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
-                  >
-                    <option v-for="sOpt in statusOptions" :key="sOpt" :value="sOpt">
-                      {{ sOpt }}
-                    </option>
-                  </select>
-                </td>
-                <!-- Progress Badge - Sub-Item (click to edit inline) -->
-                <td class="p-3 text-center border-r border-gray-100 relative">
-                  <span class="px-2 py-0.5 text-label-caps font-bold rounded-full whitespace-nowrap inline-flex items-center gap-1.5 pointer-events-none tracking-wider" :class="getProgressBadgeClass(child.progress)"><span class="w-1.5 h-1.5 rounded-full bg-current"></span>{{ progressTahapanLabel(child.progress) }}</span>
-                <select
-                  v-if="editingNo === String(child.no)"
-                  v-model="child.progress"
-                    @change="saveField(child, 'progress', child.progress)"
-                    title="Klik untuk mengubah" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
-                  >
-                    <option v-for="progOpt in progressOptions" :key="progOpt" :value="progOpt">
-                      {{ progOpt }}
-                    </option>
-                  </select>
-                </td>
-                <!-- Priority - Sub-Item (click to edit inline) -->
-                <td class="p-3 text-center border-r border-gray-100 relative">
-                  <span class="pointer-events-none text-body-sm font-bold whitespace-nowrap" :class="getPriorityTextClass(child.priority)">{{ priorityMark(child.priority) }} {{ child.priority }}</span>
-                <select
-                  v-if="editingNo === String(child.no)"
-                  v-model="child.priority"
-                    @change="saveField(child, 'priority', child.priority)"
-                    title="Klik untuk mengubah" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
-                  >
-                    <option v-for="pOpt in priorityOptions" :key="pOpt" :value="pOpt">
-                      {{ pOpt }}
-                    </option>
-                  </select>
-                </td>
-                <td class="p-3 text-slate-500 border-r border-gray-100">{{ child.jenis }}</td>
-                <td class="p-3 text-slate-500 border-r border-gray-100">{{ child.paymentType }}</td>
-                <td class="p-3 text-slate-500 border-r border-gray-100">{{ child.procPolicy || '-' }}</td>
-                <td class="p-3 text-slate-500 border-r border-gray-100">{{ child.noHps || '-' }}</td>
-                <td class="p-3 text-slate-500 border-r border-gray-100 whitespace-nowrap">{{ child.tanggalHps || '-' }}</td>
-                <td class="p-3 text-slate-500 border-r border-gray-100">{{ child.rks || '-' }}</td>
-                <td class="p-3 text-slate-500 border-r border-gray-100 whitespace-nowrap">{{ child.tanggalRks || '-' }}</td>
-                <td class="p-3 text-slate-500 border-r border-gray-100">{{ child.picOme || '-' }}</td>
-                <td class="p-3 text-slate-500 border-r border-gray-100">{{ child.noPr || '-' }}</td>
-                <td class="p-3 text-slate-500 border-r border-gray-100">{{ child.procOps || '-' }}</td>
-                <td class="p-3 text-slate-500 border-r border-gray-100">{{ child.noPo || '-' }}</td>
-                <td class="p-3 text-center border-r border-gray-100 relative">
-                  <span v-if="child.kontrakStatus && child.kontrakStatus !== '-'" class="px-2 py-0.5 text-label-caps font-bold rounded-full whitespace-nowrap inline-flex items-center gap-1.5 pointer-events-none tracking-wider" :class="getKontrakBadgeClass(child.kontrakStatus)"><span class="w-1.5 h-1.5 rounded-full bg-current"></span>{{ child.kontrakStatus }}</span>
-                  <span v-else class="text-slate-500 pointer-events-none">-</span>
-                <select
-                  v-if="editingNo === String(child.no)"
-                  v-model="child.kontrakStatus"
-                    @change="saveField(child, 'kontrak_status', child.kontrakStatus)"
-                    title="Klik untuk mengubah" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
-                  >
-                    <option value="">- (kosong)</option>
-                    <option v-for="kOpt in kontrakOptions" :key="kOpt" :value="kOpt">
-                      {{ kOpt }}
-                    </option>
-                  </select>
-                </td>
-                <td class="p-3 text-right font-medium text-on-surface-variant border-r border-gray-100 num-col">{{ formatCurrency(child.nilaiRab, child.mataUang) }}</td>
-                <td class="p-3 text-right font-medium text-on-surface-variant border-r border-gray-100 num-col">{{ formatCurrency(child.realisasi, child.mataUang) }}</td>
-                <td class="p-3 text-center border-r border-gray-100">
-                  <span class="px-2 py-0.5 text-label-caps font-bold rounded-md shadow-2xs tracking-wider" :class="getCurrencyBadgeStyle(child.mataUang)">
-                    {{ child.mataUang || 'IDR' }}
-                  </span>
-                </td>
-                <td class="p-3 text-center text-slate-500 border-r border-gray-100 font-medium">{{ calculateEfficiency(child) }}</td>
-                <td class="p-3 text-slate-500 border-r border-gray-100">{{ child.dueDate || '-' }}</td>
-                <td class="p-3 text-slate-500 border-r border-gray-100">{{ child.estimatedDelivery || '-' }}</td>
-                <td class="p-3 text-slate-500 border-r border-gray-100 relative">
-                  <span class="pointer-events-none">{{ child.deliveryStatus || '-' }}</span>
-                <select
-                  v-if="editingNo === String(child.no)"
-                  v-model="child.deliveryStatus"
-                    @change="saveField(child, 'delivery_status', child.deliveryStatus)"
-                    title="Klik untuk mengubah" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
-                  >
-                    <option v-for="dOpt in deliveryStatusOptions2" :key="dOpt" :value="dOpt">
-                      {{ dOpt }}
-                    </option>
-                  </select>
-                </td>
-
-                <!-- Payment Details - Sub-Items -->
-                <template v-if="showPaymentColumns">
-                  <template v-for="tKey in ['dp', 'termin1', 'termin2', 'termin3']" :key="tKey">
-                    <td class="p-2 text-slate-500 border-r border-gray-100 text-center">{{ child[tKey]?.tanggalSubmit || '-' }}</td>
-                    <td class="p-2 text-right text-on-surface-variant border-r border-gray-100">{{ child[tKey]?.nilai ? formatCurrency(child[tKey].nilai, child.mataUang) : '-' }}</td>
-                    <td class="p-2 text-slate-500 border-r border-gray-100 text-center">{{ child[tKey]?.grSes || '-' }}</td>
-                    <td class="p-2 text-slate-500 border-r border-gray-100 text-center">{{ child[tKey]?.noSpp || '-' }}</td>
-                  </template>
-                    <td class="p-2 text-slate-500 border-r border-gray-100 text-center relative">
-                      <span class="pointer-events-none">{{ child.paymentPriority || '-' }}</span>
-                  <select
-                    v-if="editingNo === String(child.no)"
-                    v-model="child.paymentPriority"
-                        @change="saveField(child, 'payment_priority', child.paymentPriority)"
-                        title="Klik untuk mengubah" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
-                      >
-                        <option v-for="ppOpt in paymentPriorityOptions" :key="ppOpt" :value="ppOpt">
-                          {{ ppOpt }}
-                        </option>
-                      </select>
-                    </td>
-                    <template v-for="pKey in ['dp', 't1', 't2', 't3']" :key="pKey">
-                    <td class="p-2 text-center border-r border-gray-100">
-                      <span v-if="child.paymentStatus?.[pKey]" class="text-[9px] font-bold px-1.5 py-0.5 rounded" :class="getPaymentBadgeClass(child.paymentStatus[pKey])">{{ child.paymentStatus[pKey] }}</span>
-                      <span v-else>-</span>
-                    </td>
-                  </template>
                 </template>
-
-                <!-- Action Buttons - Sub-Items -->
-                <td class="p-2 text-center whitespace-nowrap">
-                  <div class="flex items-center justify-center gap-1.5">
-                    <button
-                      @click="goToDetail(child.no)"
-                      title="Lihat detail"
-                      class="w-7 h-7 text-slate-500 hover:text-primary-500 flex items-center justify-center transition-colors cursor-pointer"
-                    >
-                      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg>
-                    </button>
-                    <button
-                      @click="toggleEdit(child.no)"
-                      :title="editingNo === String(child.no) ? 'Selesai edit' : 'Ubah baris ini'"
-                      class="w-7 h-7 flex items-center justify-center transition-colors cursor-pointer rounded-md"
-                      :class="editingNo === String(child.no) ? 'bg-primary-500 text-white shadow-xs' : 'text-slate-500 hover:text-on-surface'"
-                    >
-                      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
-                    </button>
-                    <button
-                      @click="openModal(child, 'delete')"
-                      title="Hapus data"
-                      class="w-7 h-7 text-slate-500 hover:text-on-surface flex items-center justify-center transition-colors cursor-pointer"
-                    >
-                      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
-                    </button>
-                  </div>
-                </td>
-              </tr>
-            </template>
-          </template>
+              </div>
+            </td>
+          </tr>
         </tbody>
       </table>
     </div>
@@ -589,6 +575,20 @@
 
 <script>
 import axios from 'axios'
+import {
+  PROGRESS_STAGES,
+  EDITABLE_FIELDS,
+  applyAutoRulesToDraft,
+  collectDraftChanges,
+  orderSaveRequests,
+  canSetDone,
+  canEditKontrak,
+  canAdvanceProgress,
+  autoDeliveryFor,
+  effectiveStatus,
+  isOverdue,
+} from '@/utils/procurementRules'
+import { formatCurrencyValue } from '@/utils/currencyConverter'
 
 export default {
   name: 'ProcurementTable3',
@@ -614,15 +614,16 @@ export default {
       currencyFilter: this.selectedCurrency || '', 
       expandedRows: [],
       editingNo: null,
+      editingItem: null,
+      editDraft: {},
       priorityTabs: [{ name: 'All' }, { name: 'High' }, { name: 'Medium' }, { name: 'Low' }],
       sortKey: 'no',
       sortOrder: 'asc',
       showPaymentColumns: false,
-      progressOptions: ['SPH', 'HPS', 'RKS', 'PR', 'RFQ', 'NEGOSIASI', 'PO', 'KONTRAK', 'PRODUCTION', 'DELIVERED'],
+      progressOptions: [...PROGRESS_STAGES],
       priorityOptions: ['High', 'Medium', 'Low'],
       kontrakOptions: ['DONE', 'On Hold', 'In Progress', 'Draft'],
       paymentPriorityOptions: ['HIGH', 'MEDIUM', 'LOW'],
-      deliveryStatusOptions2: ['NOT YET', 'DELIVERED'],
       statusOptions: ['In Progress', 'Done', 'Overdue', 'Warning'],
       modal: {
         show: false,
@@ -663,17 +664,42 @@ export default {
       if (!Array.isArray(this.tableData)) return [];
       const set = new Set();
       this.tableData.forEach(i => {
-        const v = String(i.deliveryStatus || '').trim();
-        if (v && v !== '-') set.add(v);
-        (i.children || []).forEach(c => {
-          const cv = String(c.deliveryStatus || '').trim();
-          if (cv && cv !== '-') set.add(cv);
-        });
+        set.add(autoDeliveryFor(i.progress));
+        (i.children || []).forEach(c => set.add(autoDeliveryFor(c.progress)));
       });
       return [...set].sort();
     },
     totalPages() {
       return Math.max(1, Math.ceil(this.hierarchicalData.length / this.rowsPerPage));
+    },
+    /**
+     * Baris tampilan flat: parent + child (bila expand), sudah sort+filter.
+     * Nomor NO tampil = urutan setelah sort+filter (_displayNo).
+     */
+    displayRows() {
+      const rows = [];
+      this.pagedData.forEach((item, pIdx) => {
+        rows.push({ data: item, isChild: false, pIdx, key: String(item.no) });
+        if (this.expandedRows.includes(item.no) && item.children && item.children.length > 0) {
+          item.children.forEach((ch) => {
+            rows.push({ data: ch, isChild: true, pIdx, key: `${item.no}::${ch.no}` });
+          });
+        }
+      });
+      return rows;
+    },
+    /**
+     * Status kontrak boleh diubah bila tahap draft sudah >= PO.
+     */
+    draftKontrakAllowed() {
+      if (!this.editingItem) return false;
+      const progress = ('progress' in this.editDraft) ? this.editDraft.progress : this.editingItem.progress;
+      return canEditKontrak({ progress });
+    },
+    draftCanSetDone() {
+      if (!this.editingItem) return false;
+      const progress = ('progress' in this.editDraft) ? this.editDraft.progress : this.editingItem.progress;
+      return canSetDone({ progress });
     },
     pagedData() {
       const safePage = Math.min(this.currentPage, this.totalPages);
@@ -735,8 +761,7 @@ export default {
             item.efisiensi,
             item.dueDate,
             item.estimatedDelivery,
-            item.deliveryStatus,
-            item.deliveryStatus,
+            autoDeliveryFor(item.progress),
             item.nilaiRab,
             item.realisasi,
             ...(item.children ? item.children.map(c => Object.values(c).join(' ')) : [])
@@ -751,9 +776,9 @@ export default {
           matchesSearch = isTextMatch || isNominalMatch;
         }
         
-        const matchesStatusDropdown = !this.statusFilter || String(item.status).toLowerCase() === this.statusFilter.toLowerCase();
+        const matchesStatusDropdown = !this.statusFilter || String(this.displayStatus(item)).toLowerCase() === this.statusFilter.toLowerCase();
         const matchesPriorityDropdown = !this.priorityFilter || String(item.priority).toLowerCase() === this.priorityFilter.toLowerCase();
-        const matchesDeliveryDropdown = !this.deliveryStatusFilter || String(item.deliveryStatus || '').toLowerCase() === this.deliveryStatusFilter.toLowerCase();
+        const matchesDeliveryDropdown = !this.deliveryStatusFilter || autoDeliveryFor(item.progress).toLowerCase() === this.deliveryStatusFilter.toLowerCase();
         
         let matchesJenisDropdown = true;
         if (this.jenisFilter) {
@@ -792,9 +817,18 @@ export default {
         }
       });
 
-      return parents.sort((a, b) => {
+      const sorted = parents.sort((a, b) => {
         let valA = a[this.sortKey];
         let valB = b[this.sortKey];
+
+        // Sort status memakai status tampilan (Overdue dari dueDate)
+        if (this.sortKey === 'status') {
+          valA = effectiveStatus(a);
+          valB = effectiveStatus(b);
+        } else if (this.sortKey === 'deliveryStatus') {
+          valA = autoDeliveryFor(a.progress);
+          valB = autoDeliveryFor(b.progress);
+        }
 
         const isEmptyA = valA === undefined || valA === null || valA === '-' || valA === '';
         const isEmptyB = valB === undefined || valB === null || valB === '-' || valB === '';
@@ -824,6 +858,13 @@ export default {
         if (valA > valB) return this.sortOrder === 'asc' ? 1 : -1;
         return 0;
       });
+
+      // NO tampil = urutan sesuai sort+filter; no asli tetap untuk expand/detail
+      sorted.forEach((p, i) => {
+        p._displayNo = i + 1;
+      });
+
+      return sorted;
     }
   },
   methods: {
@@ -835,9 +876,138 @@ export default {
         this.expandedRows.splice(index, 1);
       }
     },
-    toggleEdit(no) {
-      const key = String(no);
-      this.editingNo = this.editingNo === key ? null : key;
+    toggleEdit(item) {
+      const key = String(item.no);
+      if (this.editingNo === key) {
+        this.cancelEdit();
+        return;
+      }
+      this.editingNo = key;
+      this.editingItem = item;
+      const draft = {};
+      EDITABLE_FIELDS.forEach((f) => {
+        draft[f] = item[f] ?? '';
+      });
+      if (!draft.kontrakStatus || draft.kontrakStatus === '-') draft.kontrakStatus = '';
+      this.editDraft = draft;
+    },
+    cancelEdit() {
+      this.editingNo = null;
+      this.editingItem = null;
+      this.editDraft = {};
+    },
+    isEditing(item) {
+      return this.editingNo !== null && this.editingNo === String(item.no);
+    },
+    /**
+     * Opsi tahap boleh dipilih bila tidak loncat dari tahap asli
+     * (maksimal +1), atau dijamin aturan otomatis No HPS / RKS.
+     */
+    canSelectProgress(progOpt) {
+      if (!this.editingItem) return true;
+      return canAdvanceProgress(
+        this.editingItem.progress,
+        progOpt,
+        { ...this.editingItem, ...this.editDraft },
+      );
+    },
+    stickyBg(row) {
+      if (row.isChild) return 'bg-[#f4f8fe] group-hover:bg-[#e8f1fc]';
+      return row.pIdx % 2 === 1
+        ? 'bg-background group-hover:bg-slate-100'
+        : 'bg-white group-hover:bg-slate-50';
+    },
+    displayStatus(item) {
+      return effectiveStatus(item);
+    },
+    isOverdueRow(item) {
+      return isOverdue(item);
+    },
+    /**
+     * Terapkan aturan otomatis saat draft berubah
+     * (No HPS -> maju HPS, RKS -> maju RKS; hanya maju).
+     */
+    onDraftChange(field) {
+      if (field === 'noHps' || field === 'rks') {
+        applyAutoRulesToDraft(this.editDraft);
+      }
+    },
+    /**
+     * Simpan semua perubahan draft: kirim per field ke backend
+     * (progress dulu, status paling akhir), lalu terapkan lokal.
+     */
+    async saveDraft(item) {
+      const changes = collectDraftChanges(item, this.editDraft);
+      if (changes.length === 0) {
+        this.showToast('Tidak ada perubahan untuk disimpan');
+        this.cancelEdit();
+        return;
+      }
+
+      // Validasi kenaikan tahap: maksimal +1 per simpan (tidak boleh loncat)
+      const progressChange = changes.find((c) => c.field === 'progress');
+      if (progressChange && !canAdvanceProgress(item.progress, progressChange.value, { ...item, ...this.editDraft })) {
+        this.showToast('Tahap progress harus naik bertahap 1 per 1 — tidak boleh loncat dari ' + (String(item.progress || '').trim() || '-') + '.', true);
+        return;
+      }
+
+      // Validasi Done: hanya bila tahap progress sudah DELIVERED
+      const statusChange = changes.find((c) => c.field === 'status');
+      if (statusChange && String(statusChange.value).trim().toLowerCase() === 'done') {
+        const finalProgress = this.editDraft.progress ?? item.progress;
+        if (!canSetDone({ progress: finalProgress })) {
+          this.showToast('Status Done hanya bisa diatur setelah delivery DELIVERED.', true);
+          return;
+        }
+      }
+
+      const ordered = orderSaveRequests(changes.map((c) => c.api));
+      const byApi = {};
+      changes.forEach((c) => { byApi[c.api] = c; });
+
+      try {
+        for (const apiField of ordered) {
+          const ch = byApi[apiField];
+          const res = await axios.post('http://127.0.0.1:8000/api/procurements/update', {
+            master_project_id: this.masterProjectId || 1,
+            no: item.no,
+            field: ch.api,
+            value: ch.value ?? '',
+          });
+          if (res.data?.status !== 'success') {
+            throw new Error(res.data?.message || `Gagal update ${ch.api}`);
+          }
+        }
+      } catch (err) {
+        console.error('Failed to save procurement draft:', err);
+        this.showToast(`Gagal menyimpan: ${err.response?.data?.message || err.message}`, true);
+        return; // tetap di mode edit agar bisa diperbaiki
+      }
+
+      // Terapkan lokal
+      const applied = {};
+      changes.forEach((c) => { applied[c.field] = c.value; });
+      const progressChanged = changes.some((c) => c.field === 'progress');
+      Object.assign(item, applied);
+      if (progressChanged) {
+        item.deliveryStatus = autoDeliveryFor(item.progress);
+      }
+      if (Array.isArray(this.tableData)) {
+        const orig = this.tableData.find((x) => String(x.no) === String(item.no));
+        if (orig) {
+          Object.assign(orig, applied);
+          if (progressChanged) orig.deliveryStatus = item.deliveryStatus;
+        }
+      }
+      changes.forEach((c) => {
+        this.$emit('update-item-field', { no: item.no, field: c.field, value: c.value });
+      });
+      if (progressChanged) {
+        this.$emit('update-item-field', { no: item.no, field: 'deliveryStatus', value: item.deliveryStatus });
+      }
+
+      this.showToast(`No. ${item.no}: ${changes.length} perubahan tersimpan ✓`);
+      this.cancelEdit();
     },
     sort(key) {
       if (this.sortKey === key) {
@@ -856,6 +1026,7 @@ export default {
       this.deliveryStatusFilter = '';
       this.currencyFilter = '';
       this.expandedRows = [];
+      this.cancelEdit();
       this.sortKey = 'no';
       this.sortOrder = 'asc';
       this.currentPage = 1;
@@ -909,40 +1080,13 @@ export default {
           data: { master_project_id: pId, no: item.no },
         });
         this.$emit('delete-item', { no: item.no });
-        if (this.editingNo === String(item.no)) this.editingNo = null;
+        if (this.editingNo === String(item.no)) this.cancelEdit();
         this.showToast(`No. ${item.no} dihapus dari Database ✓`);
         this.closeModal();
       } catch (err) {
         console.error('Failed to delete procurement:', err);
         this.showToast(`Gagal menghapus: ${err.response?.data?.message || err.message}`, true);
         this.modal.saving = false;
-      }
-    },
-    async saveField(item, field, value) {
-      // 1. Update item lokal & tableData langsung agar UI tidak rollback
-      item[field] = value;
-      if (Array.isArray(this.tableData)) {
-        const orig = this.tableData.find(x => String(x.no) === String(item.no));
-        if (orig) orig[field] = value;
-      }
-      this.$emit('update-item-field', { no: item.no, field, value });
-
-      try {
-        const pId = this.masterProjectId || 1;
-        const res = await axios.post('http://127.0.0.1:8000/api/procurements/update', {
-          master_project_id: pId,
-          no: item.no,
-          field: field,
-          value: value,
-        });
-        if (res.data?.status === 'success') {
-          this.showToast(`No. ${item.no}: ${field.toUpperCase()} → "${value}" (Tersimpan di Database ✓)`);
-        } else {
-          this.showToast(`Gagal mengupdate ${field} nomor ${item.no}`, true);
-        }
-      } catch (err) {
-        console.error('Failed to save procurement field:', err);
-        this.showToast(`Gagal menyimpan: ${err.response?.data?.message || err.message}`, true);
       }
     },
     calculateEfficiency(item) {
@@ -1037,20 +1181,10 @@ export default {
       return '↓';
     },
     formatCurrency(val, currency = '') {
-      if (!val && val !== 0) return '-';
-      const num = Number(val);
-      if (isNaN(num)) return '-';
-      const curr = (currency || this.currencyFilter || this.selectedCurrency || 'IDR').toUpperCase();
-      if (curr === 'EUR') {
-        return '€ ' + new Intl.NumberFormat('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(num);
-      }
-      if (curr === 'USD') {
-        return '$ ' + new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(num);
-      }
-      if (curr === 'SGD') {
-        return 'S$ ' + new Intl.NumberFormat('en-SG', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(num);
-      }
-      return 'Rp ' + new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(num);
+      return formatCurrencyValue(val, currency || this.activeCurrency);
+    },
+    autoDeliveryFor(progress) {
+      return autoDeliveryFor(progress);
     },
     getPaymentBadgeClass(s) {
       if (!s) return '';
@@ -1073,6 +1207,38 @@ export default {
 }
 .screen-table-view tbody td.num-col {
   text-align: right;
+}
+.edit-input {
+  width: 100%;
+  min-width: 72px;
+  padding: 2px 6px;
+  border: 1px solid #86c5f5;
+  border-radius: 4px;
+  background: #fff;
+  font-size: 12px;
+  color: #1f2937;
+  outline: none;
+}
+.edit-input:focus {
+  border-color: #2563eb;
+  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.15);
+}
+.edit-select {
+  width: 100%;
+  min-width: 84px;
+  padding: 2px 4px;
+  border: 1px solid #86c5f5;
+  border-radius: 4px;
+  background: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  color: #1f2937;
+  outline: none;
+  cursor: pointer;
+}
+.edit-select:focus {
+  border-color: #2563eb;
+  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.15);
 }
 .custom-scrollbar::-webkit-scrollbar {
   width: 6px;

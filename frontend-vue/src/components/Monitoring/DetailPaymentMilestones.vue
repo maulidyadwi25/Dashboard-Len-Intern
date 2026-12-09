@@ -109,15 +109,17 @@
 
       <!-- Termin Table -->
       <div class="mt-4 overflow-x-auto rounded-xl border border-outline-variant">
-        <table class="w-full text-body-sm min-w-[760px]">
+        <table class="w-full text-body-sm min-w-[880px]">
           <thead>
             <tr class="bg-primary-600 text-white text-label-caps tracking-wider">
-              <th class="p-3 text-left w-56">TERMIN</th>
+              <th class="p-3 text-left w-52">TERMIN</th>
               <th class="p-3 text-left w-36">TANGGAL SUBMIT</th>
               <th class="p-3 text-left w-44">NILAI ({{ item.mataUang || 'IDR' }})</th>
-              <th class="p-3 text-left w-40">GR / SES</th>
-              <th class="p-3 text-left w-44">NO. SPP</th>
-              <th class="p-3 text-center w-36">STATUS</th>
+              <th class="p-3 text-left w-36">GR / SES</th>
+              <th class="p-3 text-left w-40">NO. SPP</th>
+              <th class="p-3 text-center w-36">STATUS TERMIN</th>
+              <th class="p-3 text-center w-36">PAYMENT STATUS</th>
+              <th class="p-3 text-center w-16">AKSI</th>
             </tr>
           </thead>
           <tbody>
@@ -140,6 +142,18 @@
               <td class="p-3" :class="row.grSes && row.grSes !== '-' ? 'text-on-surface-variant' : 'text-slate-400'">{{ row.grSes || '-' }}</td>
               <td class="p-3" :class="row.noSpp && row.noSpp !== '-' ? 'text-on-surface-variant' : 'text-slate-400'">{{ row.noSpp || '-' }}</td>
 
+              <!-- Status Termin (editable) -->
+              <td class="p-3 text-center">
+                <select
+                  :value="normStatus(row.statusTermin)"
+                  @change="saveStatus(row.key, 'status_termin', $event.target.value)"
+                  class="text-[11px] font-bold px-2 py-1 rounded-full border cursor-pointer focus:outline-none focus:ring-2 focus:ring-primary-400"
+                  :class="statusBadgeClass(row.statusTermin)"
+                >
+                  <option v-for="opt in terminStatusOptions" :key="opt" :value="opt">{{ opt }}</option>
+                </select>
+              </td>
+
               <!-- Payment Status (editable) -->
               <td class="p-3 text-center">
                 <select
@@ -151,9 +165,20 @@
                   <option v-for="opt in paymentStatusOptions" :key="opt" :value="opt">{{ opt }}</option>
                 </select>
               </td>
+
+              <!-- Edit Termin Row -->
+              <td class="p-3 text-center">
+                <button
+                  @click="openEditTermin(row.key)"
+                  title="Edit detail termin ini"
+                  class="w-7 h-7 mx-auto rounded-md text-slate-500 hover:text-primary-500 hover:bg-blue-50 flex items-center justify-center transition-colors cursor-pointer"
+                >
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
+                </button>
+              </td>
             </tr>
             <tr v-if="filteredRows.length === 0">
-              <td colspan="6" class="p-8 text-center text-slate-500 font-medium">Tidak ada termin yang cocok dengan pencarian.</td>
+              <td colspan="8" class="p-8 text-center text-slate-500 font-medium">Tidak ada termin yang cocok dengan pencarian.</td>
             </tr>
           </tbody>
         </table>
@@ -182,14 +207,31 @@
         <div class="absolute inset-0 bg-slate-900/50" @click="closeForm"></div>
         <div class="relative bg-white rounded-2xl shadow-2xl w-full max-w-md max-h-[85vh] overflow-y-auto custom-scrollbar">
           <div class="flex items-center justify-between px-5 py-4 border-b border-outline-variant sticky top-0 bg-white rounded-t-2xl">
-            <h3 class="text-sm font-bold text-on-surface">Pengajuan Termin Baru — {{ item.name }}</h3>
+            <h3 class="text-sm font-bold text-on-surface">{{ slotOccupied ? 'Edit Termin' : 'Pengajuan Termin Baru' }} — {{ item.name }}</h3>
             <button @click="closeForm" class="w-7 h-7 rounded-full hover:bg-slate-100 text-slate-500 flex items-center justify-center cursor-pointer">
               <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
             </button>
           </div>
 
           <div class="px-5 py-4 space-y-3 text-body-sm">
-            <p class="text-slate-500">Slot kosong berikutnya: <span class="font-bold text-on-surface">{{ form.slotLabel }}</span></p>
+            <!-- Pemilihan Slot Termin -->
+            <div>
+              <label class="font-bold text-slate-500 uppercase tracking-wider text-label-caps">Slot Termin</label>
+              <select
+                v-model="form.terminKey"
+                @change="onSlotChange"
+                class="mt-1 w-full px-3 py-2 bg-background border border-outline-variant rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-400 cursor-pointer"
+              >
+                <option v-for="r in rows" :key="r.key" :value="r.key">
+                  {{ r.label }} ({{ r.slotLabel }}) — {{ r.hasData ? 'terisi' : 'kosong' }}
+                </option>
+              </select>
+              <p v-if="slotOccupied" class="mt-1.5 text-[11px] font-semibold text-amber-700 bg-amber-50 border border-amber-200 rounded px-2.5 py-1.5">
+                Slot sudah terisi — data lama akan <b>ditimpa</b> bila disimpan.
+              </p>
+            </div>
+
+            <p class="text-slate-500">Slot dipilih: <span class="font-bold text-on-surface">{{ form.slotLabel }}</span></p>
 
             <div>
               <label class="font-bold text-slate-500 uppercase tracking-wider text-label-caps">Tanggal Submit</label>
@@ -229,7 +271,7 @@
           <div class="flex items-center justify-end gap-2 px-5 py-4 border-t border-outline-variant">
             <button @click="closeForm" class="px-4 py-1.5 bg-slate-100 hover:bg-slate-200 text-on-surface-variant rounded-lg text-body-sm font-semibold transition-colors cursor-pointer">Batal</button>
             <button @click="submitTermin" :disabled="form.saving" class="px-4 py-1.5 bg-primary-500 hover:bg-primary-600 disabled:opacity-50 text-white rounded-lg text-body-sm font-semibold transition-colors cursor-pointer">
-              {{ form.saving ? 'Menyimpan...' : 'Ajukan Termin' }}
+              {{ form.saving ? 'Menyimpan...' : (slotOccupied ? 'Timpa & Simpan' : 'Ajukan Termin') }}
             </button>
           </div>
         </div>
@@ -247,6 +289,8 @@
 
 <script>
 import axios from 'axios';
+import { parseSheetDate } from '@/utils/procurementRules.js';
+import { formatCurrencyValue } from '@/utils/currencyConverter.js';
 
 const API_BASE = 'http://127.0.0.1:8000/api';
 
@@ -347,6 +391,10 @@ export default {
     paymentStatus() {
       return this.item.paymentStatus || {};
     },
+    slotOccupied() {
+      const r = this.rows.find(x => x.key === this.form.terminKey);
+      return !!(r && r.hasData);
+    },
   },
   methods: {
     normStatus(v) {
@@ -367,26 +415,61 @@ export default {
     },
     dateMatches(sheetDate, isoDate) {
       if (!sheetDate || sheetDate === '-' || !isoDate) return false;
-      const [y, m, dd] = isoDate.split('-');
-      const months = ['jan', 'feb', 'mar', 'apr', 'mei', 'jun', 'jul', 'aug', 'agu', 'sep', 'okt', 'nov', 'des'];
-      const low = String(sheetDate).toLowerCase();
-      const day = String(parseInt(dd, 10));
-      const mon = months[parseInt(m, 10) - 1];
-      // format "18 Okt 2026" atau "18/10/2026"
-      if (low.includes(mon) && low.includes(y)) return true;
-      if (low.includes(`${day}/${parseInt(m, 10)}/${y}`)) return true;
-      if (low.includes(`${day}/${m}/${y}`)) return true;
-      return false;
+      const d = parseSheetDate(sheetDate);
+      if (d) {
+        const pad = (n) => String(n).padStart(2, '0');
+        const parsedIso = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+        return parsedIso === isoDate;
+      }
+      return String(sheetDate).trim() === isoDate;
     },
     formatCurrency(val, currency = '') {
-      if (!val && val !== 0) return '-';
-      const num = Number(val);
-      if (isNaN(num)) return '-';
-      const curr = (currency || 'IDR').toUpperCase();
-      if (curr === 'EUR') return '€ ' + new Intl.NumberFormat('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(num);
-      if (curr === 'USD') return '$ ' + new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(num);
-      if (curr === 'SGD') return 'S$ ' + new Intl.NumberFormat('en-SG', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(num);
-      return 'Rp ' + new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(num);
+      return formatCurrencyValue(val, currency || this.item.mataUang || 'IDR');
+    },
+    /** Tanggal sheet -> yyyy-mm-dd untuk input date */
+    toIsoDate(v) {
+      const d = parseSheetDate(v);
+      if (!d) return '';
+      const pad = (n) => String(n).padStart(2, '0');
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+    },
+    /** Normalisasi nilai user -> string angka; null bila tidak valid */
+    parseNilai(v) {
+      let clean = String(v ?? '').replace(/[^\d.,-]/g, '').trim();
+      if (!clean) return null;
+      if (/^-?\d{1,3}([.,]\d{3})+$/.test(clean)) {
+        clean = clean.replace(/[.,]/g, '');
+      } else {
+        clean = clean.replace(',', '.');
+      }
+      if (!/^-?\d+(\.\d+)?$/.test(clean)) return null;
+      return clean;
+    },
+    /** Ganti slot termin: isi ulang form dari data slot tsb (edit akurat) */
+    onSlotChange() {
+      const slot = TERMIN_SLOTS.find(s => s.key === this.form.terminKey);
+      if (!slot) return;
+      const r = this.rows.find(x => x.key === this.form.terminKey);
+      this.form.slotLabel = slot.label + ' (' + slot.slotLabel + ')';
+      this.form.error = '';
+      if (r && r.hasData) {
+        const blk = this.item[slot.block] || {};
+        this.form.tanggal_submit = this.toIsoDate(blk.tanggalSubmit);
+        this.form.nilai = blk.nilai ? String(blk.nilai) : '';
+        this.form.gr_ses = blk.grSes && blk.grSes !== '-' ? blk.grSes : '';
+        this.form.no_spp = blk.noSpp && blk.noSpp !== '-' ? blk.noSpp : '';
+        const stTermin = String(this.item.terminStatus?.[r.key] || '').trim();
+        const stPay = String(this.item.paymentStatus?.[r.key] || '').trim();
+        this.form.status_termin = stTermin && stTermin !== '-' ? this.normStatus(stTermin) : 'In Progress';
+        this.form.payment_status = stPay && stPay !== '-' ? this.normStatus(stPay) : 'Not Paid';
+      } else {
+        this.form.tanggal_submit = '';
+        this.form.nilai = '';
+        this.form.gr_ses = '';
+        this.form.no_spp = '';
+        this.form.status_termin = 'In Progress';
+        this.form.payment_status = 'Not Paid';
+      }
     },
     async saveStatus(terminKey, field, value) {
       if (this.savingKeys[terminKey + field]) return;
@@ -397,6 +480,7 @@ export default {
           no: this.item.no,
           termin_key: terminKey,
           [field]: value,
+          force: true, // edit status pada slot yang sudah ada
         });
         if (res.data?.status === 'success') {
           this.$emit('termin-saved', { terminKey, field, value });
@@ -410,19 +494,14 @@ export default {
         this.savingKeys[terminKey + field] = false;
       }
     },
-    openNewTermin() {
-      const empty = this.rows.find(r => !r.hasData && r.key !== 'dp')
-        ?? (!this.rows[0].hasData ? this.rows[0] : null);
-      if (!empty) {
-        this.showToast('Semua slot termin sudah terisi', true);
-        return;
-      }
+    openEditTermin(terminKey) {
+      const slot = TERMIN_SLOTS.find(s => s.key === terminKey) ?? TERMIN_SLOTS[0];
       this.form = {
         show: true,
         saving: false,
         error: '',
-        terminKey: empty.key,
-        slotLabel: empty.label + ' (' + empty.slotLabel + ')',
+        terminKey: slot.key,
+        slotLabel: slot.label + ' (' + slot.slotLabel + ')',
         tanggal_submit: '',
         nilai: '',
         gr_ses: '',
@@ -430,6 +509,15 @@ export default {
         status_termin: 'In Progress',
         payment_status: 'Not Paid',
       };
+      this.onSlotChange();
+    },
+    openNewTermin() {
+      // Pilih slot kosong berikutnya; bila semua terisi, buka untuk edit slot terakhir
+      const empty = this.rows.find(r => !r.hasData && r.key !== 'dp')
+        ?? this.rows.find(r => !r.hasData)
+        ?? this.rows.find(r => r.key === 't6')
+        ?? this.rows[0];
+      this.openEditTermin(empty.key);
     },
     closeForm() {
       this.form.show = false;
@@ -438,7 +526,16 @@ export default {
       const f = this.form;
       f.error = '';
       if (!f.tanggal_submit) { f.error = 'Tanggal submit wajib diisi.'; return; }
-      if (!f.nilai || !String(f.nilai).trim()) { f.error = 'Nilai termin wajib diisi.'; return; }
+      if (!f.nilai || !String(f.nilai).trim()) {
+        f.error = 'Nilai termin wajib diisi.';
+        return;
+      }
+      const nilaiNorm = this.parseNilai(f.nilai);
+      if (nilaiNorm === null) {
+        f.error = 'Nilai termin harus berupa angka yang valid (mis. 690.000.000).';
+        return;
+      }
+      const occupied = this.slotOccupied;
       f.saving = true;
       try {
         const res = await axios.post(`${API_BASE}/procurements/termin`, {
@@ -446,21 +543,27 @@ export default {
           no: this.item.no,
           termin_key: f.terminKey,
           tanggal_submit: this.formatDateForSheet(f.tanggal_submit),
-          nilai: String(f.nilai).trim(),
+          nilai: nilaiNorm,
           gr_ses: f.gr_ses || '-',
           no_spp: f.no_spp || '-',
           status_termin: f.status_termin,
           payment_status: f.payment_status,
+          force: occupied ? true : false,
         });
         if (res.data?.status === 'success') {
           f.show = false;
-          this.$emit('termin-saved', { terminKey: f.terminKey, created: true });
-          this.showToast('Termin baru tersimpan ke Google Sheet');
+          this.$emit('termin-saved', { terminKey: f.terminKey, created: !occupied });
+          this.showToast(occupied ? 'Slot termin diperbarui ✓' : 'Termin baru tersimpan ke Google Sheet');
         } else {
           f.error = res.data?.message || 'Gagal menyimpan termin.';
         }
       } catch (err) {
-        f.error = err.response?.data?.message || 'Gagal menyimpan ke server.';
+        const data = err.response?.data;
+        if (data?.code === 'SLOT_OCCUPIED') {
+          f.error = data.message || 'Slot sudah terisi. Ulangi untuk konfirmasi penimpaan.';
+        } else {
+          f.error = data?.message || 'Gagal menyimpan ke server.';
+        }
       } finally {
         f.saving = false;
       }
@@ -471,7 +574,7 @@ export default {
       return `${dd} ${months[parseInt(m, 10) - 1]} ${y}`;
     },
     downloadCsv() {
-      const headers = ['TERMIN', 'TANGGAL SUBMIT', `NILAI (${this.item.mataUang || 'IDR'})`, 'GR / SES', 'NO. SPP', 'PAYMENT STATUS'];
+      const headers = ['TERMIN', 'TANGGAL SUBMIT', `NILAI (${this.item.mataUang || 'IDR'})`, 'GR / SES', 'NO. SPP', 'STATUS TERMIN', 'PAYMENT STATUS'];
       const lines = [headers.join(';')];
       this.filteredRows.forEach(r => {
         lines.push([
@@ -480,6 +583,7 @@ export default {
           r.nilai || '',
           r.grSes,
           r.noSpp,
+          this.normStatus(r.statusTermin),
           this.normStatus(r.paymentStatus),
         ].map(v => `"${String(v).replace(/"/g, '""')}"`).join(';'));
       });

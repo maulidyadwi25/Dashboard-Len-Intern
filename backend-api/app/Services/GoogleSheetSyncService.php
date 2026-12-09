@@ -393,6 +393,9 @@ class GoogleSheetSyncService
                     'contract_value' => $procContract !== '' ? $procContract : null,
                     'pimpro_name' => $sibling?->pimpro_name,
                     'report_pic' => $sibling?->report_pic,
+                    'project_analyst' => $sibling?->project_analyst,
+                    'sumber_dana' => $sibling?->sumber_dana,
+                    'status' => $sibling?->status,
                 ]);
 
                 SystemSync::updateOrCreate(
@@ -476,29 +479,40 @@ class GoogleSheetSyncService
 
     protected function populateProjectProfile(array $rows, int $projectId, string $type, array $overrides = []): void
     {
-        // Baris header sheet "2. Progress & Revenue": label di kolom A, nilai di kolom C
-        $get = function (string $label) use ($rows): ?string {
+        // Baris header sheet: label di kolom A, nilai di kolom C
+        $get = function (string ...$labels) use ($rows): ?string {
+            $normalized = array_map('strtolower', $labels);
             foreach ($rows as $row) {
                 $key = strtolower(trim($row[0] ?? ''));
-                if ($key === strtolower($label)) {
+                if (in_array($key, $normalized, true)) {
                     $val = trim((string) ($row[2] ?? ''));
-                    return $val !== '' ? $val : null;
+                    if ($val !== '') {
+                        return $val;
+                    }
                 }
             }
             return null;
         };
 
+        $existing = ProjectProfile::where('master_project_id', $projectId)
+            ->where('type', $type)
+            ->first();
+
+        $base = array_filter([
+            'project_name' => $get('nama proyek'),
+            'pimpro_name' => $get('nama pimpro', 'pimpinan proyek'),
+            'report_pic' => $get('penanggungjawab report'),
+            'project_analyst' => $get('project analyst', 'penanggungjawab report') ?? $existing?->project_analyst,
+            'sumber_dana' => $get('sumber dana') ?? $existing?->sumber_dana,
+            'status' => $get('status', 'status proyek') ?? $existing?->status,
+            'contract_value' => $get('nilai kontrak'),
+        ], fn ($v) => $v !== null);
+
+        $filteredOverrides = array_filter($overrides, fn ($v) => $v !== null);
+
         ProjectProfile::updateOrCreate(
             ['master_project_id' => $projectId, 'type' => $type],
-            array_merge(
-                [
-                    'project_name' => $get('nama proyek'),
-                    'pimpro_name' => $get('nama pimpro'),
-                    'report_pic' => $get('penanggungjawab report'),
-                    'contract_value' => $get('nilai kontrak'),
-                ],
-                $overrides
-            )
+            array_merge($base, $filteredOverrides)
         );
     }
 
@@ -603,21 +617,49 @@ class GoogleSheetSyncService
 
     protected function populateProcurements(array $rows, int $projectId): void
     {
-        // Simpan edit user sebelum delete (progress, priority, status + kontrak/payment/delivery)
-        $userEdits = Procurement::where('master_project_id', $projectId)
-            ->whereIn('progress', ['SPH', 'HPS', 'RKS', 'PR', 'RFQ', 'NEGOSIASI', 'PO', 'KONTRAK', 'PRODUCTION', 'DELIVERED'])
-            ->orWhereIn('priority', ['High', 'Medium', 'Low'])
-            ->get()
-            ->keyBy('no')
-            ->map(fn ($p) => [
-                'progress' => $p->progress,
-                'priority' => $p->priority,
-                'status' => $p->status,
-                'kontrak_status' => $p->kontrak_status,
-                'payment_priority' => $p->payment_priority,
-                'delivery_status' => $p->delivery_status,
-            ])
-            ->toArray();
+        // Simpan edit user sebelum delete.
+        // Field dalam kolom user_edits (JSON) selalu dipertahankan;
+        // 6 field legacy dipertahankan bila baris terdeteksi pernah diedit.
+        $legacyEditable = ['progress', 'priority', 'status', 'kontrak_status', 'payment_priority', 'delivery_status'];
+        $sheetEditable = [
+            'vendor' => 2,
+            'target_tgl' => 3,
+            'jenis' => 7,
+            'payment_type' => 8,
+            'proc_policy' => 9,
+            'no_hps' => 10,
+            'tanggal_hps' => 11,
+            'rks' => 12,
+            'tanggal_rks' => 13,
+            'pic_ome' => 14,
+            'no_pr' => 15,
+            'proc_ops' => 16,
+            'no_po' => 17,
+        ];
+
+        $existingRows = Procurement::where('master_project_id', $projectId)->get()->keyBy('no');
+        $userEdits = [];
+        foreach ($existingRows as $no => $p) {
+            $tracked = array_values(array_unique(array_merge(
+                $p->user_edits ?? [],
+                array_intersect($legacyEditable, array_filter([
+                    'progress' => $p->progress,
+                    'priority' => $p->priority,
+                    'status' => $p->status,
+                    'kontrak_status' => $p->kontrak_status,
+                    'payment_priority' => $p->payment_priority,
+                    'delivery_status' => $p->delivery_status,
+                ], fn ($v) => $v !== null && $v !== '' && $v !== '-'))
+            )));
+            if (empty($tracked)) {
+                continue;
+            }
+            $values = [];
+            foreach ($tracked as $f) {
+                $values[$f] = $p->getAttribute($f);
+            }
+            $userEdits[$no] = ['fields' => $tracked, 'values' => $values];
+        }
 
         Procurement::where('master_project_id', $projectId)->delete();
 
@@ -654,8 +696,9 @@ class GoogleSheetSyncService
 
             // Pakai edit user kalau ada, kalau gak pakai dari sheet
             $userEdit = $userEdits[$no] ?? null;
+            $editValues = $userEdit['values'] ?? [];
 
-            $toInsert[] = [
+            $record = [
                 'master_project_id' => $projectId,
                 'no' => $no,
                 'name' => $name,
@@ -672,19 +715,31 @@ class GoogleSheetSyncService
                 'no_pr' => trim((string) ($row[15] ?? '-')),
                 'proc_ops' => trim((string) ($row[16] ?? '-')),
                 'no_po' => trim((string) ($row[17] ?? '-')),
-                'kontrak_status' => $userEdit['kontrak_status'] ?? trim((string) ($row[18] ?? '-')),
+                'kontrak_status' => trim((string) ($row[18] ?? '-')),
                 'nilai_rab' => $parseNumber($row[19] ?? 0),
                 'realisasi' => $parseNumber($row[20] ?? 0),
                 'mata_uang' => trim((string) ($row[21] ?? 'IDR')),
                 'due_date' => trim((string) ($row[23] ?? '-')),
-                'status' => $userEdit['status'] ?? trim((string) ($row[4] ?? 'In Progress')),
-                'progress' => $userEdit['progress'] ?? trim((string) ($row[5] ?? '-')),
-                'priority' => $userEdit['priority'] ?? $sheetPriority,
-                'payment_priority' => $userEdit['payment_priority'] ?? trim((string) ($row[53] ?? '-')),
-                'delivery_status' => $userEdit['delivery_status'] ?? trim((string) ($row[55] ?? '-')),
+                'status' => trim((string) ($row[4] ?? 'In Progress')),
+                'progress' => trim((string) ($row[5] ?? '-')),
+                'priority' => $sheetPriority,
+                'payment_priority' => trim((string) ($row[53] ?? '-')),
+                'delivery_status' => trim((string) ($row[55] ?? '-')),
                 'created_at' => now(),
                 'updated_at' => now(),
             ];
+
+            // Timpa dengan nilai edit user (field yang tercatat di user_edits)
+            if ($userEdit) {
+                foreach ($userEdit['fields'] as $f) {
+                    if (array_key_exists($f, $editValues) && $editValues[$f] !== null) {
+                        $record[$f] = $editValues[$f];
+                    }
+                }
+                $record['user_edits'] = json_encode($userEdit['fields']);
+            }
+
+            $toInsert[] = $record;
         }
 
         if (! empty($toInsert)) {

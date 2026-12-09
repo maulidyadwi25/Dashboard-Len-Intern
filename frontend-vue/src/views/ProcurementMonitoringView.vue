@@ -10,19 +10,19 @@
           </div>
 
           <!-- Project Dropdown Selector -->
-          <div v-if="projects.length > 0" class="flex items-center space-x-2 bg-background px-3 py-1.5 rounded-lg border border-outline-variant shadow-xs">
-            <span class="text-body-sm font-bold text-slate-500 uppercase tracking-wider">Project:</span>
-            <select 
-              v-model="selectedProjectId" 
-              @change="onProjectChange"
-              class="bg-transparent text-body-sm font-bold text-on-surface focus:outline-none cursor-pointer"
-            >
-              <option value="all">All Projects</option>
-              <option v-for="p in projects" :key="p.id" :value="p.id">
-                {{ p.type ? '[' + p.type + '] ' : '' }}{{ p.project_name }} ({{ p.project_code }})
-              </option>
-            </select>
-          </div>
+<div class="flex items-center space-x-2 bg-background px-3 py-1.5 rounded-lg border border-outline-variant shadow-xs">
+              <span class="text-body-sm font-bold text-slate-500 uppercase tracking-wider">Project:</span>
+              <select 
+                v-model="selectedProjectId" 
+                @change="onProjectChange"
+                class="bg-transparent text-body-sm font-bold text-on-surface focus:outline-none cursor-pointer"
+              >
+                <option value="all">All Projects</option>
+                <option v-for="p in projects" :key="p.id" :value="p.id">
+                  {{ p.type ? '[' + p.type + '] ' : '' }}{{ p.project_name }} ({{ p.project_code }})
+                </option>
+              </select>
+            </div>
 
           <nav class="flex items-center space-x-4 text-sm font-medium">
             <router-link :to="projectMonitoringLink" class="text-slate-500 hover:text-on-surface-variant pb-1">
@@ -88,7 +88,7 @@
               class="bg-blue-50 border border-primary-400 text-primary-500 font-bold rounded-lg px-3 py-1.5 text-body-sm focus:outline-none focus:ring-2 focus:ring-primary-400 shadow-xs cursor-pointer"
             >
               <option value="IDR">IDR - Rupiah (Rp)</option>
-              <option value="EUR">EUR - Euro (€)</option>
+              <option value="EUR">EUR - Euro (?)</option>
               <option value="USD">USD - US Dollar ($)</option>
               <option value="SGD">SGD - SG Dollar (S$)</option>
             </select>
@@ -108,9 +108,8 @@
       </div>
 
       <template v-else>
-        <!-- Project Profile (currently hidden)
-        <ProjectProfileCard v-if="showProfile" :profile="projectProfile" />
-        -->
+        <!-- Project Header / Profile Card -->
+        <ProjectProfileCard v-if="showProfile" :profile="headerProfile" />
 
         <!-- Key Metrics & Charts -->
         <ProcurementMetrics1 
@@ -155,6 +154,7 @@ import ProcurementTable3 from '@/components/Monitoring/ProcurementTable3.vue'
 import ProjectProfileCard from '@/components/Header/ProjectProfileCard.vue'
 import { parseProcurementData } from '@/utils/procurementParser.js'
 import { toBaseIdr, convertCurrency } from '@/utils/currencyConverter.js'
+import { effectiveStatus } from '@/utils/procurementRules.js'
 
 export default {
   name: 'ProcurementMonitoringView',
@@ -183,7 +183,17 @@ export default {
       return (this.$route.query.id || this.selectedProjectId) === 'all';
     },
     showProfile() {
-      return !this.isAllProjects && !!this.projectProfile;
+      return !this.isAllProjects && !!this.headerProfile;
+    },
+    headerProfile() {
+      if (!this.projectProfile && !this.selectedProject) return null;
+      const p = this.projectProfile || {};
+      const mp = this.selectedProject || {};
+      return {
+        ...p,
+        project_name: mp.project_name || p.project_name,
+        project_code: mp.project_code || p.project_code,
+      };
     },
     selectedProject() {
       if (!this.projects || this.projects.length === 0) return null;
@@ -243,13 +253,13 @@ export default {
 
       const totalPengadaan = convertedItems.length;
       const totalNilai = convertedItems.reduce((acc, curr) => acc + (Number(curr.nilaiRab) || Number(curr.realisasi) || 0), 0);
+      const statusOf = (i) => String(effectiveStatus(i) || '').toLowerCase();
       const completedCount = convertedItems.filter(i => {
-        const st = String(i.status || '').toLowerCase();
+        const st = statusOf(i);
         return st.includes('completed') || st.includes('done');
       }).length;
       const inProgressCount = convertedItems.filter(i => {
-        const st = String(i.status || '').toLowerCase();
-        return st.includes('progress');
+        return statusOf(i).includes('progress');
       }).length;
       const onTrackPercentage = totalPengadaan > 0 
         ? Math.round(((completedCount + inProgressCount) / totalPengadaan) * 100) 
@@ -265,12 +275,12 @@ export default {
         },
         charts: {
           statusBreakdown: {
-            inProgress: convertedItems.filter(i => String(i.status || '').toLowerCase().includes('progress')).reduce((a, c) => a + (Number(c.nilaiRab) || Number(c.realisasi) || 0), 0),
+            inProgress: convertedItems.filter(i => statusOf(i).includes('progress')).reduce((a, c) => a + (Number(c.nilaiRab) || Number(c.realisasi) || 0), 0),
             completed: convertedItems.filter(i => {
-              const st = String(i.status || '').toLowerCase();
+              const st = statusOf(i);
               return st.includes('completed') || st.includes('done');
             }).reduce((a, c) => a + (Number(c.nilaiRab) || Number(c.realisasi) || 0), 0),
-            overdue: convertedItems.filter(i => String(i.status || '').toLowerCase().includes('overdue')).reduce((a, c) => a + (Number(c.nilaiRab) || Number(c.realisasi) || 0), 0)
+            overdue: convertedItems.filter(i => statusOf(i).includes('overdue')).reduce((a, c) => a + (Number(c.nilaiRab) || Number(c.realisasi) || 0), 0)
           },
           jenisBreakdown: (() => {
             const norm = (v) => String(v || '').toLowerCase();
@@ -393,7 +403,9 @@ export default {
       this.errorMessage = '';
       try {
         const idParam = this.resolveEffectiveId();
-        const response = await axios.get(`http://127.0.0.1:8000/api/procurement-monitoring?id=${idParam}&t=${Date.now()}`);
+        // Load awal / ganti proyek: tarik data terbaru dari sheet; polling tetap pakai cache
+        const syncParam = isSilent ? '' : '&sync=1';
+        const response = await axios.get(`http://127.0.0.1:8000/api/procurement-monitoring?id=${idParam}&t=${Date.now()}${syncParam}`);
         const rows = response.data?.data || [];
         const prof = response.data?.profile || null;
         this.projectProfile = prof ? { ...prof, type: response.data?.project?.type || null } : null;

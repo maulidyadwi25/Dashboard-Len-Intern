@@ -39,11 +39,13 @@ class Procurement extends Model
         'priority',
         'payment_priority',
         'delivery_status',
+        'user_edits',
     ];
 
     protected $casts = [
         'nilai_rab' => 'float',
         'realisasi' => 'float',
+        'user_edits' => 'array',
     ];
 
     public function project(): BelongsTo

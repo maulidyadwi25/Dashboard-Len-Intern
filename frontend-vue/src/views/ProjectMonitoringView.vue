@@ -78,9 +78,7 @@
           @update:description="projectDescription = $event"
           :key="(projectInfo.overallProgress || '') + '-' + (projectInfo.spiValue || '')" 
         />
-        <!-- Project Profile (currently hidden)
-        <ProjectProfileCard v-if="showProfile" :profile="projectProfile" />
-        -->
+        <ProjectProfileCard v-if="showProfile" :profile="headerProfile" />
         <GanttChart :gantt-data="ganttData" />
       </template>
     </div>
@@ -126,7 +124,17 @@ export default {
       return (this.$route.query.id || this.selectedProjectId) === 'all';
     },
     showProfile() {
-      return !this.isAllProjects && !!this.projectProfile;
+      return !this.isAllProjects && !!this.headerProfile;
+    },
+    headerProfile() {
+      if (!this.projectProfile && !this.selectedProject) return null;
+      const p = this.projectProfile || {};
+      const mp = this.selectedProject || {};
+      return {
+        ...p,
+        project_name: mp.project_name || p.project_name,
+        project_code: mp.project_code || p.project_code,
+      };
     },
     selectedProject() {
       if (!this.projects || this.projects.length === 0) return null;
@@ -221,13 +229,21 @@ export default {
         const rows = response.data?.data || [];
         const project = response.data?.project || null;
         const prof = response.data?.profile || null;
-        this.projectProfile = prof ? { ...prof, type: project?.type || null } : null;
+        let parsedHeader = null;
         if (rows.length > 0) {
           const parsedGantt = parseGanttChartData(rows);
           this.ganttData = { ...parsedGantt };
-          const parsedHeader = parseProjectHeader(rows, parsedGantt.activities);
+          parsedHeader = parseProjectHeader(rows, parsedGantt.activities);
           this.projectInfo = { ...parsedHeader };
         }
+        this.projectProfile = prof
+          ? {
+              ...prof,
+              type: project?.type || null,
+              project_code: project?.project_code || parsedHeader?.projectCode || null,
+              status: prof.status || parsedHeader?.spiStatus || 'On Track',
+            }
+          : null;
         if (project) {
           this.projectId = project.id;
           this.projectDescription = project.description || '';

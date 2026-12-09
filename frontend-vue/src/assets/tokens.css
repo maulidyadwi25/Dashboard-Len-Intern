@@ -19,7 +19,10 @@
   --color-background: #f7f9fb;
   --color-surface: #f7f9fb;
   --color-surface-lowest: #ffffff;
+  --color-surface-container-lowest: #ffffff;
   --color-surface-container: #eceef0;
+  --color-primary: #004ac6;
+  --color-secondary-container: #dbeafe;
   --color-on-background: #191c1e;
   --color-on-surface: #191c1e;
   --color-on-surface-variant: #434655;
@@ -61,6 +64,9 @@
   --text-label-caps--line-height: 16px;
   --text-label-caps--font-weight: 600;
 
+  /* ---- Spacing ---- */
+  --spacing-element-gap: 1rem;
+
   /* ---- Box Shadows (sesuai spek) ---- */
   --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
   --shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
@@ -82,4 +88,15 @@
   --radius-lg: 0.5rem; /* 8px */
   --radius-xl: 0.75rem; /* 12px */
   --radius-full: 9999px; /* pill/circle */
+}
+
+.font-label-caps {
+  font-family: var(--font-sans);
+  font-weight: 600;
+  letter-spacing: 0.05em;
+}
+
+.font-title-md {
+  font-family: var(--font-sans);
+  font-weight: 600;
 }
